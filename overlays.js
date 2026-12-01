@@ -1213,7 +1213,7 @@ class OverlayManager {
       <button id="shareAppBtn" class="contact-box-item">
         <span>🔗 شارك التطبيق</span>
       </button>
-      <a href="https://zdig1.gitlab.io/quran/" target="_blank" rel="noopener" class="contact-box-item">
+      <a href="https://quran-58c7cd.gitlab.io/" target="_blank" rel="noopener" class="contact-box-item">
         <span>🌐 زيارة الموقع</span>
       </a>
       <a href="mailto:zdig1.0@gmail.com?subject=quran%20${window.APP_ID}&body=App%20Version:%20${version}%0A---%0A%0A" class="contact-box-item">
@@ -1271,7 +1271,7 @@ class OverlayManager {
 
   shareApp() {
     const appName = window.APP_NAME;
-    const appUrl = "https://zdig1.gitlab.io/quran";
+    const appUrl = "https://quran-58c7cd.gitlab.io/";
     const shortMessage = `📗 ${appName}\n تطبيق متكامل لقراءة القرآن الكريم والاستماع إليه ودراسته.      \n يضم التفسير الميسّر، والبحث المتقدم، بالإضافة إلى قواعد التجويد.\n`;
 
     if (hasNativeShare()) {
