@@ -639,12 +639,6 @@ class QuranAudioPlayer {
     const from = { s: pos.s, a: pos.a };
     const to = { s: pos.s, a: Math.min(window.AyaPicker.totalOf(pos.s) || 1, pos.a + 2) };
     const cmp = (x, y) => x.s - y.s || x.a - y.a;
-    const PAUSE_LABELS = { 0: "بدون انتظار", half: "0.5× الآية", same: "1× الآية", one_and_half: "1.5× الآية" };
-
-    const chips = (key, values, fmt) =>
-      `<div class="mem-chips" data-key="${key}">${values
-        .map((v) => `<button type="button" class="mem-chip${String(v) === String(cfg[key]) ? " active" : ""}" data-v="${v}">${fmt(v)}</button>`)
-        .join("")}</div>`;
 
     this._memOverlayShow(
       `<div class="mem-overlay-body">
@@ -653,21 +647,16 @@ class QuranAudioPlayer {
         <div class="mem-label">تحديد النهاية</div>
         ${window.AyaPicker.pairHtml("memTo", to)}
         <div class="mem-summary" id="memSummary"></div>
-        <div role="button" tabindex="0" class="mem-label" id="memEditBtn" aria-expanded="false" aria-controls="memSettingsPanel" style="cursor:pointer; margin-bottom:15px;">
-        ▼ إعدادات التكرار
+        
+           <!-- Bouton propre avec la classe CSS -->
+        <div role="button" tabindex="0" class="mem-settings-btn" id="memEditBtn">
+          ⚙ إعدادات التكرار
         </div>
-        <div id="memSettingsPanel" class="mem-settings-panel" hidden>
-          <div class="aya-label">تكرار الآية</div>
-          ${chips("perVerse", MEM_OPTIONS.perVerse, (v) => `× ${v}`)}
-          <div class="aya-label">تكرار المقطع</div>
-          ${chips("passes", MEM_OPTIONS.passes, (v) => `× ${v}`)}
-          <div class="aya-label">الانتظار بين التلاوات</div>
-          ${chips("pause", MEM_OPTIONS.pause, (v) => PAUSE_LABELS[v])}
-        </div>
+
         <button type="button" class="confirm-btn ok" id="memGo">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-          <polygon points="8 6 18 12 8 18"/>
-        </svg> بدء التلاوة
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+            <polygon points="8 6 18 12 8 18"/>
+          </svg> بدء التلاوة
         </button>
       </div>`,
       (dialog, cleanup) => {
@@ -690,25 +679,9 @@ class QuranAudioPlayer {
         fromPair = window.AyaPicker.bindPair(dialog, "memFrom", from, onChange);
         toPair = window.AyaPicker.bindPair(dialog, "memTo", to, onChange);
 
-        const toggleBtn = dialog.querySelector("#memEditBtn");
-        const panel = dialog.querySelector("#memSettingsPanel");
-        toggleBtn.addEventListener("click", () => {
-          const open = toggleBtn.getAttribute("aria-expanded") === "true";
-          toggleBtn.setAttribute("aria-expanded", String(!open));
-          panel.hidden = open;
-          if (!open) panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
-        });
-
-        panel.querySelectorAll(".mem-chips").forEach((wrapEl) => {
-          wrapEl.addEventListener("click", (e) => {
-            const b = e.target.closest(".mem-chip");
-            if (!b) return;
-            const key = wrapEl.dataset.key;
-            cfg[key] = MEM_OPTIONS[key].find((x) => String(x) === b.dataset.v);
-            wrapEl.querySelectorAll(".mem-chip").forEach((x) => x.classList.toggle("active", x === b));
-            saveMemCfg(cfg);
-            updateSummary();
-          });
+        // On appelle la nouvelle fonction ici
+        dialog.querySelector("#memEditBtn").addEventListener("click", () => {
+          this._showMemSettings(cfg, updateSummary);
         });
 
         dialog.querySelector("#memGo").addEventListener("click", () => {
@@ -726,6 +699,62 @@ class QuranAudioPlayer {
     );
   }
 
+  _showMemSettings(cfg, onUpdate) {
+    let customOverlay = document.getElementById("memSettingsOverlay");
+    if (customOverlay) customOverlay.remove();
+
+    const PAUSE_LABELS = { 0: "بدون انتظار", half: "0.5× الآية", same: "1× الآية", one_and_half: "1.5× الآية" };
+
+    const chips = (key, values, fmt) =>
+      `<div class="mem-chips" data-key="${key}">${values
+        .map((v) => `<button type="button" class="mem-chip${String(v) === String(cfg[key]) ? " active" : ""}" data-v="${v}">${fmt(v)}</button>`)
+        .join("")}</div>`;
+
+    customOverlay = document.createElement("div");
+    customOverlay.id = "memSettingsOverlay";
+    customOverlay.className = "mini-overlay show";
+    customOverlay.innerHTML = `
+      <div class="mini-overlay-content">
+        <div class="mini-overlay-header">
+          <span class="mini-overlay-title">إعدادات التكرار</span>
+          <button type="button" class="close-btn" id="closeMemSettings">✕</button>
+        </div>
+
+        <!-- On utilise mini-overlay-body (fond blanc standard) -->
+        <div class="mini-overlay-body" id="memSettingsBody">
+          <div class="aya-label" style="margin-top: 8px;">تكرار الآية</div>
+          ${chips("perVerse", MEM_OPTIONS.perVerse, (v) => `× ${v}`)}
+          
+          <div class="aya-label" style="margin-top: 16px;">تكرار المقطع</div>
+          ${chips("passes", MEM_OPTIONS.passes, (v) => `× ${v}`)}
+          
+          <div class="aya-label" style="margin-top: 16px;">الانتظار بين التلاوات</div>
+          ${chips("pause", MEM_OPTIONS.pause, (v) => PAUSE_LABELS[v])}
+        </div>
+      </div>
+    `;
+    document.body.appendChild(customOverlay);
+
+    const body = customOverlay.querySelector("#memSettingsBody");
+
+    body.querySelectorAll(".mem-chips").forEach((wrapEl) => {
+      wrapEl.addEventListener("click", (e) => {
+        const b = e.target.closest(".mem-chip");
+        if (!b) return;
+        const key = wrapEl.dataset.key;
+        cfg[key] = MEM_OPTIONS[key].find((x) => String(x) === b.dataset.v);
+        wrapEl.querySelectorAll(".mem-chip").forEach((x) => x.classList.toggle("active", x === b));
+        saveMemCfg(cfg);
+        if (onUpdate) onUpdate();
+      });
+    });
+
+    const close = () => customOverlay.remove();
+    customOverlay.querySelector("#closeMemSettings").addEventListener("click", close);
+    customOverlay.addEventListener("click", (e) => {
+      if (e.target === customOverlay) close();
+    });
+  }
   // ---------- Coordonnées des versets ----------
 
   async _loadAyaCoords() {
@@ -842,49 +871,55 @@ class QuranAudioPlayer {
         : "";
 
     return `
-      ${coordsStatus}
-      <div class="audio-select-row">
-        ${CustomSelect.markup("reciterSelect", "اختر القارئ")}
-      </div>
-      <div class="audio-select-row audio-select-grid">
-        ${CustomSelect.markup("surahSelectAudio", APP_TEXTS.pickSurah)}
-        ${CustomSelect.markup("ayaSelectAudio", APP_TEXTS.pickAyah)}
-        ${CustomSelect.markup("pageSelectAudio", APP_TEXTS.pickPage)}
-      </div>
-      <div id="audioStatus" class="audio-status"></div>
-      <div class="audio-progress-wrap">
-        <span id="audioCurrentTime">0:00</span>
-        <input type="range" id="audioProgress" class="audio-progress" value="0" min="0" max="100" step="0.1">
-        <span id="audioDuration">0:00</span>
-      </div>
-      <div class="audio-controls">
-        <button class="btn audio-btn speed-btn" id="overlaySpeedBtn" title="السرعة">1.0×</button>
-        <button class="btn audio-btn" id="repeatBtn" title="تكرار">${SVG.repeat}</button>
-        <button class="btn audio-btn" id="nextSurahBtn" title="السورة التالية">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="12 6 20 12 12 18"/><line x1="21" y1="6" x2="21" y2="18" stroke="currentColor" stroke-width="2"/></svg>
-        </button>
-        <button class="btn audio-btn" id="nextAyahBtn" title="الآية التالية">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="13 6 21 12 13 18"/><polygon points="3 6 11 12 3 18"/></svg>
-        </button>
-        <button class="btn audio-btn play-main-btn" id="playPauseBtn" title="تشغيل">${SVG.play}</button>
-        <button class="btn audio-btn" id="prevAyahBtn" title="الآية السابقة">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="11 6 3 12 11 18"/><polygon points="21 6 13 12 21 18"/></svg>
-        </button>
-        <button class="btn audio-btn" id="prevSurahBtn" title="السورة السابقة">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="12 6 4 12 12 18"/><line x1="3" y1="6" x2="3" y2="18" stroke="currentColor" stroke-width="2"/></svg>
-        </button>
-        <button class="btn audio-btn" id="stopBtn" title="إيقاف">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="7.5" y="7.5" width="9" height="9"/></svg>
-        </button>
-      </div>
-      <div class="audio-current-info">
-        <div class="audio-main-info">
-          <span class="audio-riwaya-info">🎙️ رواية ${riwayaLabel} (عبر النت)</span>
-          <span id="currentSurahDisplay" class="audio-current-display"></span>
+      <div class="audio-body">
+        ${coordsStatus}
+        <div class="audio-select-row">
+          ${CustomSelect.markup("reciterSelect", "اختر القارئ")}
         </div>
-        <div id="currentAyaRange" class="audio-aya-range"></div>
-        <div id="memDisplay" class="audio-mem-display" style="display: none;"></div>
-      </div>
+        
+        <div class="audio-select-row audio-select-grid">
+          ${CustomSelect.markup("surahSelectAudio", APP_TEXTS.pickSurah)}
+          ${CustomSelect.markup("ayaSelectAudio", APP_TEXTS.pickAyah)}
+          ${CustomSelect.markup("pageSelectAudio", APP_TEXTS.pickPage)}
+        </div>
+
+        <div id="audioStatus" class="audio-status"></div>
+        <div class="audio-progress-wrap">
+          <span id="audioCurrentTime">0:00</span>
+          <input type="range" id="audioProgress" class="audio-progress" value="0" min="0" max="100" step="0.1">
+          <span id="audioDuration">0:00</span>
+        </div>
+
+        <div class="audio-controls">
+          <button class="btn audio-btn speed-btn" id="overlaySpeedBtn" title="السرعة">1.0×</button>
+          <button class="btn audio-btn" id="repeatBtn" title="تكرار">${SVG.repeat}</button>
+          <button class="btn audio-btn" id="nextSurahBtn" title="السورة التالية">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="12 6 20 12 12 18"/><line x1="21" y1="6" x2="21" y2="18" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+          <button class="btn audio-btn" id="nextAyahBtn" title="الآية التالية">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="13 6 21 12 13 18"/><polygon points="3 6 11 12 3 18"/></svg>
+          </button>
+          <button class="btn audio-btn play-main-btn" id="playPauseBtn" title="تشغيل">${SVG.play}</button>
+          <button class="btn audio-btn" id="prevAyahBtn" title="الآية السابقة">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="11 6 3 12 11 18"/><polygon points="21 6 13 12 21 18"/></svg>
+          </button>
+          <button class="btn audio-btn" id="prevSurahBtn" title="السورة السابقة">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="12 6 4 12 12 18"/><line x1="3" y1="6" x2="3" y2="18" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+          <button class="btn audio-btn" id="stopBtn" title="إيقاف">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="7.5" y="7.5" width="9" height="9"/></svg>
+          </button>
+        </div>
+
+        <div class="audio-current-info">
+          <div class="audio-main-info">
+            <span class="audio-riwaya-info">🎙️ رواية ${riwayaLabel} (عبر النت)</span>
+            <span id="currentSurahDisplay" class="audio-current-display"></span>
+          </div>
+          <div id="currentAyaRange" class="audio-aya-range"></div>
+          <div id="memDisplay" class="audio-mem-display" style="display: none;"></div>
+        </div>
+
       <div class="audio-sleep-row">
         <button type="button" class="audio-sleep-pill" id="sleepBtn">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
@@ -892,7 +927,8 @@ class QuranAudioPlayer {
           </svg>
           <span id="sleepBtnLabel">إيقاف تلقائي</span>
         </button>
-      </div>`;
+      </div>
+    </div>`;
   }
 
   async showOverlay() {
@@ -932,29 +968,19 @@ class QuranAudioPlayer {
   }
 
   _showSleepPicker() {
+    const box = window.Picker;
+    if (!box) return;
     const opts = [
-      [0, "معطّل"],
-      [5, "5 دقائق"],
-      [15, "15 دقيقة"],
-      [30, "30 دقيقة"],
-      ["surah", "نهاية السورة"],
+      { value: 0, label: "بدون إيقاف" },
+      { value: 5, label: `5 دقيقة` },
+      { value: 15, label: `15 دقيقة` },
+      { value: 30, label: `30 دقيقة` },
+      { value: 45, label: `45 دقيقة` },
+      { value: 60, label: `60 دقيقة` },
+      { value: "surah", label: "نهاية السورة" }
     ];
-    const rows = opts
-      .map(
-        ([v, l]) =>
-          `<button type="button" class="sleep-option${this._sleepChoice === v ? " active" : ""}" data-v="${v}">${l}</button>`,
-      )
-      .join("");
-    window.overlayManager._showBackdropDialog(
-      `<h3>⏱️ إيقاف تلقائي</h3><div class="sleep-options">${rows}</div>`,
-      (dialog, cleanup) =>
-        dialog.querySelectorAll(".sleep-option").forEach((b) =>
-          b.addEventListener("click", () => {
-            this.setSleepTimer(b.dataset.v === "surah" ? "surah" : Number(b.dataset.v));
-            cleanup(null);
-          }),
-        ),
-    );
+    const current = this._sleepChoice || 0;
+    box.open("🕐 إيقاف تلقائي", opts, current, (value) => { this.setSleepTimer(value); });
   }
 
   // ---------- Récitateurs ----------
@@ -1514,7 +1540,7 @@ class QuranAudioPlayer {
             <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="11 6 3 12 11 18"/><polygon points="21 6 13 12 21 18"/></svg>
           </button>
           <button class="audio-btn" id="miniBarStop" title="إيقاف">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="8" y="8" width="12" height="12"/></svg>
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="8" y="8" width="10" height="10"/></svg>
           </button>
         </div>
         <button class="audio-btn" id="miniBarHide" title="إخفاء">

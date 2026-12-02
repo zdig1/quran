@@ -2328,11 +2328,6 @@
     width: 100%;
   }
 
-  #audioOverlay .overlay-content {
-    max-height: none;
-    min-height: 50vh;
-  }
-
   #audioOverlay .overlay-content,
   #audioOverlay .overlay-body,
   #audioOverlay .audio-body,
@@ -2688,7 +2683,7 @@
   /* ---------- Ligne : Sélecteur Sourate + Ayah ---------- */
   .aya-pair {
     display: grid;
-    grid-template-columns: 2fr 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: var(--space-sm);
     margin-bottom: var(--space-md);
     width: 100%;
@@ -2700,7 +2695,7 @@
     text-align: center;
     color: var(--text-light);
     font-size: var(--text-sm);
-    margin: var(--space-md) 0 var(--space-sm) 0;
+    margin: var(--space-xs);
     padding: var(--space-sm);
     background: var(--surface-alt);
     border-radius: var(--border-radius);
@@ -2709,44 +2704,7 @@
     justify-content: center;
   }
 
-
-
-  /* ---------- Panneau des réglages (Accordéon) ---------- */
-  .mem-settings-panel {
-    margin-top: var(--space-xs);
-    padding: var(--space-sm);
-    border-top: 1px solid var(--border);
-    border-radius: var(--border-radius);
-    background: var(--surface-alt);
-    animation: memPanelIn var(--t-fast) ease-out;
-    text-align: right;
-  }
-
-  .mem-settings-panel[hidden] {
-    display: none;
-  }
-
-  @keyframes memPanelIn {
-    from {
-      opacity: 0;
-      transform: translateY(-4px);
-    }
-
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  /* ---------- Titres à l'intérieur du panneau ---------- */
-  .mem-settings-panel .aya-label {
-    text-align: right;
-    margin-bottom: var(--space-sm);
-    font-weight: 600;
-    color: var(--text);
-    font-size: var(--text-sm);
-  }
-
+  /* ---------- Panneau des réglages (utilisé dans le mini-overlay maintenant) ---------- */
   /* ---------- Boutons "Chips" (Options) ---------- */
   .mem-chips {
     display: flex;
@@ -2764,7 +2722,7 @@
     font: inherit;
     font-size: var(--text-sm);
     color: var(--text);
-    background: var(--surface);
+    background: var(--surface-alt);
     border: 1px solid var(--border);
     border-radius: var(--border-radius-pill);
     cursor: pointer;
@@ -2781,6 +2739,32 @@
     background: var(--primary);
     border-color: var(--primary);
     font-weight: 600;
+  }
+
+  .mem-settings-panel {
+    padding: var(--space-md);
+    background: var(--surface);
+    text-align: right;
+  }
+
+  .aya-label {
+    text-align: right;
+    margin-bottom: var(--space-sm);
+    font-weight: 600;
+    color: var(--text);
+    font-size: var(--text-sm);
+  }
+
+  .mem-settings-btn {
+    display: block;
+    text-align: center;
+    cursor: pointer;
+    color: var(--primary);
+    font-weight: bold;
+    font-size: var(--text-sm);
+    margin: 0px auto 10px auto;
+    /* Marge équilibrée */
+    padding: var(--space-xs);
   }
 
   /* ---------- Bouton "Démarrer" (بدء) ---------- */
@@ -2818,6 +2802,53 @@
     margin-top: var(--space-lg);
     padding-top: var(--space-md);
     border-top: 1px solid var(--border);
+  }
+
+  #audioOverlay,
+  #memorizeOverlay {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  #audioOverlay .overlay-content,
+  #memorizeOverlay .overlay-content {
+    width: 100%;
+    max-width: none;
+    max-height: 88dvh;
+    height: auto;
+    flex: 0 0 auto;
+    border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0;
+    overflow: hidden;
+    animation: sheet-up 0.25s ease-out;
+    position: relative;
+  }
+
+  #audioOverlay .overlay-body,
+  #memorizeOverlay .overlay-body {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
+    position: relative;
+  }
+
+  #audioOverlay .overlay-header,
+  #memorizeOverlay .overlay-header {
+    padding-top: max(var(--space-md), env(safe-area-inset-top, 0px));
+    padding-bottom: var(--space-md);
+    height: auto;
+    min-height: 3.75rem;
+  }
+
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+
+    to {
+      transform: translateY(0);
+    }
   }
 }
 
