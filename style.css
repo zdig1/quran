@@ -1537,6 +1537,44 @@
     justify-self: center;
   }
 
+  /* --- NOUVELLE BANDE DE COULEUR --- */
+  .item-surah {
+    position: relative;
+    padding-right: calc(var(--space-sm) + 4px);
+  }
+
+  .item-surah::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 6px;
+    z-index: 1;
+    background-color: transparent;
+  }
+
+  .item-surah:has(.book-1)::before {
+    background-color: var(--primary);
+  }
+
+  .item-surah:has(.book-2)::before {
+    background-color: var(--color-blue);
+  }
+
+  .item-surah:has(.book-3)::before {
+    background-color: var(--color-violet);
+  }
+
+  .item-surah:has(.book-4)::before {
+    background-color: var(--color-brown);
+  }
+
+  .item-surah .surah-grid {
+    position: relative;
+    z-index: 2;
+  }
+
   .item-surah .g-badge {
     grid-column: 2;
     grid-row: 1;

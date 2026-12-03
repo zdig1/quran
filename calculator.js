@@ -163,6 +163,26 @@ class QuranCalculator {
     return { hizb: this.getPageData(page)?.hizb ?? 1 };
   }
 
+  // ---------- API publique — Livres (arbaa3) ----------
+
+  // Bornes = dernière page de chaque livre (cf. arbaa3_index de quran.json)
+  static BOOK_LAST_PAGE = [150, 304, 439, 604];
+
+  getBookForPage(page) {
+    const p = Number(page);
+    if (!AppUtils.isValidPage(p)) return 1;
+    const bounds = QuranCalculator.BOOK_LAST_PAGE;
+    for (let i = 0; i < bounds.length; i++) {
+      if (p <= bounds[i]) return i + 1;
+    }
+    return bounds.length;
+  }
+
+  getBookForSurah(surahId) {
+    const surah = this._findSurah(surahId);
+    return surah ? this.getBookForPage(surah.page_start) : 1;
+  }
+
   // ---------- API publique — Sourates ----------
 
   getAllSurahs() {

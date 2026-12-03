@@ -302,6 +302,7 @@ class OverlayManager {
       isPinned ? "💫" : "📌",
     );
     pinBtn.dataset.surahId = surah.s_id;
+    pinBtn.classList.add(`book-${calc.getBookForSurah(surah.s_id)}`);
 
     // Col 2 — numéro
     const badge = R.createBadge(String(surah.s_id));
