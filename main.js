@@ -13,20 +13,14 @@ class QuranApp {
   constructor() {
     this.isInitialized = false;
     this.isInitializing = false;
-
-    // État persistant
     this.bookmarks = [];
     this.bookmarkedPagesSet = new Set();
     this.pinnedSurahs = [];
     this.lastPage = 1;
     this.theme = "light";
-
-    // Tafsir
     this.tafsirLoaded = false;
     this.tafsirLoading = false;
     this.tafsirLoadQueue = [];
-
-    // Écouteurs et minuteurs
     this._listeners = [];
     this._savePageTimeout = null;
     this._lastBack = 0;
@@ -105,7 +99,7 @@ class QuranApp {
       .filter((b) => b && typeof b === "object" && AppUtils.isValidPage(Number(b.page)))
       .map((b, i) => {
         const normalized = this._normalizeBookmark(b, i);
-        if (normalized.name !== b.name) repaired = true; // nom absent, illisible ("[object Object]") ou trop long
+        if (normalized.name !== b.name) repaired = true;
         return normalized;
       });
 
@@ -229,13 +223,11 @@ class QuranApp {
     const isKhatma = bookmark.type === "khatma";
     const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
-    // Le nom est toujours du texte : valeur absente ou corrompue → nom par défaut
     let name = text(bookmark.name, 100);
     if (!name || name.includes("[object Object]")) {
       name = isKhatma ? "الختمة" : window.overlayManager?.getDefaultBookmarkName?.(page) || `صفحة ${page}`;
     }
 
-    // Seuls les champs connus sont conservés (les signets importés peuvent venir d'un fichier externe)
     const surahId = Number(bookmark.surahId);
     return {
       id: text(bookmark.id, 64) || this._makeBookmarkId(page, index),

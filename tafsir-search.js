@@ -618,11 +618,10 @@ class TafsirSearchManager {
     const { contentContainer } = this.tafsirUI;
     const p = parseInt(page, 10);
 
-    if (contentContainer.querySelector(`[data-page="${p}"]`)) {
+    if (this.isScrolling && this.tafsirUIReady) {
       this.scrollToFirstAyaOfPage(p);
       return;
     }
-
     const r = this.config.preloadRadius;
     let allAyat = [];
     for (let cp = Math.max(1, p - r); cp <= Math.min(APP_CFG.TOTAL_PAGES, p + r); cp++) {
@@ -695,19 +694,34 @@ class TafsirSearchManager {
     if (this.isScrolling || this.isLoadingMore) return;
     this.handleScrollPosition(container);
     this.checkAndLoadMorePages(container);
-    this.cleanupDistantPages();
+
+    clearTimeout(this._cleanupTimer);
+    this._cleanupTimer = setTimeout(() => this.cleanupDistantPages(), 400);
   }
 
   _firstVisibleAya(container, ayaEls) {
-    const rect = container.getBoundingClientRect();
-    return (
-      Array.from(ayaEls).find((el) => {
-        const r = el.getBoundingClientRect();
-        return r.bottom > rect.top && r.top < rect.bottom;
-      }) || null
-    );
-  }
+    if (!ayaEls?.length) return null;
+    const scrollTop = container.scrollTop;
+    const viewH = container.clientHeight;
+    const viewBottom = scrollTop + viewH;
 
+    let lo = 0, hi = ayaEls.length - 1, found = null;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const el = ayaEls[mid];
+      const top = el.offsetTop;
+      const bottom = top + el.offsetHeight;
+      if (bottom <= scrollTop) {
+        lo = mid + 1;
+      } else if (top >= viewBottom) {
+        hi = mid - 1;
+      } else {
+        found = el;
+        hi = mid - 1;
+      }
+    }
+    return found || ayaEls[ayaEls.length - 1];
+  }
   handleScrollPosition(container) {
     if (!container || this.isScrolling) return;
     const ayaEls = container.querySelectorAll(".tafsir-aya-container");
@@ -727,11 +741,23 @@ class TafsirSearchManager {
 
   async checkAndLoadMorePages(container) {
     if (this.isScrolling || this.isLoadingMore) return;
+    const now = Date.now();
+    if (this._lastLoadCheck && now - this._lastLoadCheck < 100) return;
+    this._lastLoadCheck = now;
+
     const { scrollTop, scrollHeight, clientHeight } = container;
     if (scrollHeight <= 0 || clientHeight <= 0) return;
-    const nearBottom = scrollTop + clientHeight >= scrollHeight - 300;
+    const nearBottom = scrollTop + clientHeight >= scrollHeight - 1500;
     if (nearBottom && this.nextTafsirPage) await this.loadNextPage(container);
-    else if (scrollTop <= 300 && this.previousTafsirPage) await this.loadPreviousPage(container);
+    else if (scrollTop <= 1500 && this.previousTafsirPage) await this.loadPreviousPage(container);
+  }
+
+  _scheduleIdle(fn) {
+    if ("requestIdleCallback" in window) {
+      requestIdleCallback(fn, { timeout: 100 });
+    } else {
+      setTimeout(fn, 50);
+    }
   }
 
   async loadNextPage(container) {
@@ -739,18 +765,19 @@ class TafsirSearchManager {
       return;
     this.isLoadingMore = true;
     const page = this.nextTafsirPage;
-    try {
-      const ayat = this.getAyatByPage(page);
-      if (ayat && this.tafsirUI?.contentContainer) {
-        this.appendAyatToContainer(container, ayat);
-        this.nextTafsirPage = page + 1;
+    const ayat = this.getAyatByPage(page);
+
+    this._scheduleIdle(() => {
+      try {
+        if (ayat && this.tafsirUI?.contentContainer) {
+          this.appendAyatToContainer(container, ayat);
+          this.nextTafsirPage = page + 1;
+        }
+      } catch {
+        /* ignoré */
       }
-    } catch {
-      /* ignoré volontairement */
-    }
-    setTimeout(() => {
-      this.isLoadingMore = false;
-    }, 100);
+      setTimeout(() => { this.isLoadingMore = false; }, 100);
+    });
   }
 
   async loadPreviousPage(container) {
@@ -765,10 +792,7 @@ class TafsirSearchManager {
     try {
       const ayat = this.getAyatByPage(page);
       if (ayat && this.tafsirUI?.contentContainer) {
-        const prevHeight = container.scrollHeight;
         this.prependAyatToContainer(container, ayat);
-        await AppUtils.nextFrame();
-        container.scrollTop += container.scrollHeight - prevHeight;
         this.previousTafsirPage = page - 1;
       }
     } catch {
@@ -852,11 +876,19 @@ class TafsirSearchManager {
   scrollToAyaFromMenu(sura_n, aya_n) {
     const container = this.tafsirUI?.contentContainer;
     if (!container) return;
-    this._scrollLocked = false;
+    clearTimeout(this._lockResetTimer);
+    this._lockResetTimer = setTimeout(() => {
+      this._scrollLocked = false;
+      this.isScrolling = false;
+    }, 2000);
+
+    this._scrollLocked = true;
     setTimeout(() => {
       const el = container.querySelector(`[data-sura="${sura_n}"][data-aya="${aya_n}"]`);
       if (!el) {
-        this._scrollLocked = false;  // ← DÉBLOQUER si erreur
+        clearTimeout(this._lockResetTimer);
+        this._scrollLocked = false;
+        this.isScrolling = false;
         return;
       }
       this.isScrolling = true;
@@ -867,7 +899,8 @@ class TafsirSearchManager {
       this.syncDropdowns(sura_n, aya_n, page, "init");
       setTimeout(() => {
         this.isScrolling = false;
-        this._scrollLocked = false;  // ← DÉBLOQUER à la fin
+        this._scrollLocked = false;
+        clearTimeout(this._lockResetTimer);
       }, 100);
     }, 200);
   }
@@ -927,22 +960,105 @@ class TafsirSearchManager {
     this._tafsirFontReady = true;
 
     const $ = (id) => document.getElementById(id);
-    const DEFAULT = 16, MIN = 12, MAX = 32, STEP = 2, KEY = "tafsir_font_size";
-    let size = AppUtils.clamp(parseInt(AppStore.get(KEY), 10) || DEFAULT, MIN, MAX);
+    const on = (id, fn) => $(id)?.addEventListener("click", fn);
+    const DEFAULT = 16, MIN = 12, MAX = 32, STEP = 2;
+    const KEY = "tafsir_font_size";
+    const MASK_KEY = "tafsir_masked";
+    const EYE_OPEN_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+    const EYE_OFF_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
 
-    const apply = (n, msg) => {
+    let size = AppUtils.clamp(parseInt(AppStore.get(KEY), 10) || DEFAULT, MIN, MAX);
+    const updateSizeButtons = () => {
+      const incBtn = $("tafsirFontIncrease");
+      const decBtn = $("tafsirFontDecrease");
+      if (incBtn) incBtn.disabled = size >= MAX;
+      if (decBtn) decBtn.disabled = size <= MIN;
+    };
+    const applySize = (n, msg) => {
       size = AppUtils.clamp(n, MIN, MAX);
       container.style.fontSize = `${size}px`;
       AppStore.set(KEY, size);
-      window.quranApp?.showToast(msg || `📏 حجم النص: ${size}px`);
+      updateSizeButtons();
+      window.quranApp?.showToast(msg || `حجم النص: ${size}px`);
+    };
+
+    const applyMask = (masked, msg, preserveScroll = true) => {
+      const isMasked = !!masked;
+
+      let anchorEl = null;
+      let anchorOffset = 0;
+
+      if (preserveScroll) {
+        const ayaEls = container.querySelectorAll(".tafsir-aya-container");
+        if (ayaEls.length) {
+          const scrollTop = container.scrollTop;
+          for (const el of ayaEls) {
+            const top = this._getOffsetTop(el, container);
+            const bottom = top + el.offsetHeight;
+            if (bottom > scrollTop) {
+              anchorEl = el;
+              anchorOffset = top - scrollTop;
+              break;
+            }
+          }
+        }
+      }
+
+      const wasScrolling = this.isScrolling;
+      if (preserveScroll) this.isScrolling = true;
+
+      container.classList.toggle("tafsir-masked", isMasked);
+
+      if (preserveScroll && anchorEl) {
+        requestAnimationFrame(() => {
+          const newTop = this._getOffsetTop(anchorEl, container) - anchorOffset;
+          container.scrollTop = Math.max(0, newTop);
+
+          AppUtils.afterFrames(() => {
+            setTimeout(() => {
+              this.isScrolling = wasScrolling;
+              const sura_n = parseInt(anchorEl.dataset.sura, 10);
+              const aya_n = parseInt(anchorEl.dataset.aya, 10);
+              const page = parseInt(anchorEl.dataset.page, 10);
+              this.updateTafsirNavigation(sura_n, aya_n, page);
+              this.syncDropdowns(sura_n, aya_n, page, "init");
+            }, 150);
+          }, 2);
+        });
+      } else if (preserveScroll) {
+        setTimeout(() => {
+          this.isScrolling = wasScrolling;
+        }, 100);
+      }
+
+      const btn = $("tafsirMaskToggle");
+      if (btn) {
+        btn.innerHTML = isMasked ? EYE_OPEN_SVG : EYE_OFF_SVG;
+        btn.setAttribute("aria-label", isMasked ? "إظهار التفسير" : "إخفاء التفسير");
+        btn.setAttribute("aria-pressed", isMasked ? "true" : "false");
+      }
+      AppStore.set(MASK_KEY, isMasked ? "1" : "0");
+      if (msg) window.quranApp?.showToast(msg);
     };
 
     container.style.fontSize = `${size}px`;
+    applyMask(AppStore.get(MASK_KEY) === "1", null, false);
+    updateSizeButtons();
+
+    // ─── Boutons taille ───
+    on("tafsirFontIncrease", () => applySize(size + STEP));
+    on("tafsirFontDecrease", () => applySize(size - STEP));
+    on("tafsirFontReset", () => applySize(DEFAULT, "تم إعادة الحجم الافتراضي"));
+
+    // ─── Bouton thème ───
     this._updateThemeToggleBtn($("tafsirThemeToggle"));
-    $("tafsirFontIncrease").addEventListener("click", () => apply(size + STEP));
-    $("tafsirFontDecrease").addEventListener("click", () => apply(size - STEP));
-    $("tafsirFontReset").addEventListener("click", () => apply(DEFAULT, "📏 تم إعادة الحجم الافتراضي"));
-    $("tafsirThemeToggle").addEventListener("click", () => window.quranApp.toggleTheme());
+    on("tafsirThemeToggle", () => window.quranApp?.toggleTheme());
+
+    // ─── Bouton masquage tafsir (avec préservation du scroll) ───
+    on("tafsirMaskToggle", () => {
+      const isMasked = container.classList.contains("tafsir-masked");
+      applyMask(!isMasked, isMasked ? "إظهار التفسير" : "إخفاء التفسير", true);
+    });
   }
 
   // ---------- 14. Overlay de recherche ----------
@@ -958,13 +1074,11 @@ class TafsirSearchManager {
     const overlay = om.lazyLoadOverlay("search");
     if (!overlay?.content) return;
 
-    // Injecter le HTML si nécessaire (dans le container dédié)
     if (!overlay.contentGenerated) {
       overlay.content.innerHTML = this._renderSearchUI();
       overlay.contentGenerated = true;
     }
 
-    // Récupérer les éléments injectés
     const input = document.getElementById("searchInput");
     const results = document.getElementById("searchResults");
     if (!input || !results) return;
@@ -1075,15 +1189,13 @@ class TafsirSearchManager {
         this.syncDropdowns(sura_n, aya_n, page, "init");
 
         if (targetAya) {
-          // Scroll ciblé (le lock est déjà posé)
           this.scrollToAyaFromMenu(sura_n, aya_n);
         } else {
-          // Scroll vers la 1ère aya de la page
           this.scrollToFirstAyaOfPage(page);
         }
       } else if (targetAya) {
-        // Sécurité : débloquer si on n'a pas pu scroller
         this._scrollLocked = false;
+        this.isScrolling = false;
       }
     }
   }
@@ -1094,12 +1206,17 @@ class TafsirSearchManager {
             ${CustomSelect.markup("suraSelect", APP_TEXTS.pickSurah)}
             ${CustomSelect.markup("ayaSelect", APP_TEXTS.pickAyah)}
             ${CustomSelect.markup("pageSelect", APP_TEXTS.pickPage)}
+            <button type="button" class="btn tafsir-font-btn" id="tafsirMaskToggle" aria-label="إخفاء/إظهار التفسير">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+            </button>
             <button type="button" class="btn tafsir-font-btn" id="tafsirThemeToggle" aria-label="تبديل الوضع الليلي">🌙</button>
             <button type="button" class="btn tafsir-font-btn" id="tafsirFontIncrease" aria-label="تكبير حجم النص">+</button>
             <button type="button" class="btn tafsir-font-btn" id="tafsirFontReset" aria-label="إعادة الحجم الافتراضي">⟲</button>
             <button type="button" class="btn tafsir-font-btn" id="tafsirFontDecrease" aria-label="تصغير حجم النص">−</button>
- </div>
-    `;
+        </div>`;
   }
 
   // ---------- 16. Navigation depuis un verset ----------

@@ -679,7 +679,6 @@ class QuranAudioPlayer {
         fromPair = window.AyaPicker.bindPair(dialog, "memFrom", from, onChange);
         toPair = window.AyaPicker.bindPair(dialog, "memTo", to, onChange);
 
-        // On appelle la nouvelle fonction ici
         dialog.querySelector("#memEditBtn").addEventListener("click", () => {
           this._showMemSettings(cfg, updateSummary);
         });
@@ -1788,7 +1787,6 @@ class QuranAudioPlayer {
   setCurrentSurahFromPage(keepIfOnPage = false) {
     if (this._mem) return;
     const page = window.quranApp?.getCurrentPage() || window.quranReader?.currentPage || 1;
-    // Le verset choisi est déjà sur cette page : on ne le remplace pas par le premier verset de la page
     if (keepIfOnPage && this.currentSurah && this._getPageForAya(this.currentSurah, this.currentAyah) === page) return;
     const first = this._getFirstAyahOfPage(page);
     if (first) {

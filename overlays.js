@@ -708,12 +708,10 @@ class OverlayManager {
       // ═══ MODE AJOUT ═══
       const name = this.bookmarkFormInput.value.trim() || `صفحة ${currentPage}`;
 
-      // 1) Détection de doublon (comparaison numérique)
       const existing = (window.quranApp?.getBookmarks() || []).find(
         (b) => b.type !== "khatma" && Number(b.page) === Number(currentPage),
       );
 
-      // 2) Confirmation AVANT ajout — même style que les autres dialogues
       if (existing) {
         const confirmed = await this.showConfirm(
           "هذه الآية موجودة بالفعل في المفضلة.<br>  هل تريد إضافتها على أي حال؟",
@@ -721,7 +719,6 @@ class OverlayManager {
         if (!confirmed) return;
       }
 
-      // 3) Ajout réel (remplacement si doublon confirmé, via addBookmark patché)
       window.quranApp.addBookmark({
         page: currentPage,
         name,
@@ -875,7 +872,7 @@ class OverlayManager {
     item.querySelector(".icon-btn--replace")?.addEventListener("click", async (e) => {
       e.stopPropagation();
       const currentPage = Number(window.quranReader?.getCurrentPage?.() ?? this.getCurrentPage());
-      const oldPage = Number(bookmark.page);   // ✅ Number() explicite
+      const oldPage = Number(bookmark.page);
 
       if (oldPage === currentPage) {
         window.quranApp?.showToast("⚠️ العلامة موجودة بالفعل على هذه الصفحة");

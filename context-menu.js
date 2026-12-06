@@ -32,7 +32,7 @@ class AyaContextMenu {
     this._bindEvents();
     return this;
   }
-  
+
   _createElement() {
     if (this.menuEl) return;
 
@@ -232,14 +232,11 @@ class AyaContextMenu {
     let top = clientY - mh - 14;
     let below = false;
 
-    // Clamp horizontal
     left = Math.max(8, Math.min(window.innerWidth - mw - 8, left));
-
     if (top < 8) {
       top = clientY + 20;
       below = true;
     }
-    // Clamp vertical
     if (top + mh > window.innerHeight - 8) {
       top = window.innerHeight - mh - 8;
     }
@@ -287,8 +284,6 @@ class AyaContextMenu {
     }
     try {
       await player.init();
-
-      // 1. Sélectionner un récitateur si pas encore fait
       if (!player.currentReciter) {
         const saved = window.quranApp.getPreference(`reciter_${player.currentRiwaya}`);
         player._selectReciter(saved, false);
@@ -301,8 +296,6 @@ class AyaContextMenu {
         window.quranApp?.showToast("❌ لا يوجد قارئ متاح");
         return;
       }
-
-      // 2. Attendre les coordonnées (pour le highlight)
       if (!player.ayaCoordsLoaded) {
         await new Promise((resolve) => {
           const start = Date.now();
@@ -313,8 +306,6 @@ class AyaContextMenu {
           check();
         });
       }
-
-      // 3. Mode "une seule aya" : désactiver la répétition automatique
       player._playSingleAya(s, a);
     } catch {
       window.quranApp?.showToast("⚠️ تعذر تشغيل الآية");

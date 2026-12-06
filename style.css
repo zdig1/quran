@@ -1047,7 +1047,8 @@
     pointer-events: auto;
   }
 
-  .autoscroll-speed-btn:disabled {
+  .autoscroll-speed-btn:disabled,
+  .tafsir-font-btn:disabled {
     opacity: 0.3;
     pointer-events: none;
   }
@@ -1551,19 +1552,19 @@
   }
 
   .item-surah:has(.book-1)::before {
-    background-color: var(--primary);
+    background-color: #4caf50;
   }
 
   .item-surah:has(.book-2)::before {
-    background-color: var(--color-blue);
+    background-color: #64b5f6;
   }
 
   .item-surah:has(.book-3)::before {
-    background-color: var(--color-brown);
+    background-color: #bcaaa4;
   }
 
   .item-surah:has(.book-4)::before {
-    background-color: var(--color-violet);
+    background-color: #ce93d8;
   }
 
   .item-surah .surah-grid {
@@ -2124,8 +2125,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem;
-    padding: var(--space-sm);
+    gap: 0.3rem;
+    padding: var(--space-xs);
     background: var(--surface);
     border-bottom: 1px solid var(--border);
     overflow: visible;
@@ -2189,11 +2190,25 @@
     padding: 0 var(--overlay-padding-x);
     line-height: 1.8;
     scroll-behavior: auto;
-    overflow-anchor: none;
+    overflow-anchor: auto;
     text-align: justify;
     text-align-last: right;
     font-size: var(--text-md);
     transition: font-size 0.1s ease;
+    position: relative;
+    overscroll-behavior-y: contain;
+    contain: style;
+  }
+
+  .tafsir-content-container.tafsir-masked .tafsir-explanation {
+    display: none;
+  }
+
+  .tafsir-font-btn svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    display: block;
+    flex-shrink: 0;
   }
 
   .tafsir-content-container .tafsir-explanation,

@@ -165,7 +165,6 @@ class QuranCalculator {
 
   // ---------- API publique — Livres (arbaa3) ----------
 
-  // Bornes = dernière page de chaque livre (cf. arbaa3_index de quran.json)
   static BOOK_LAST_PAGE = [150, 304, 439, 604];
 
   getBookForPage(page) {

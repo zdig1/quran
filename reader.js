@@ -84,8 +84,8 @@ class QuranReader {
     this.isTransitioning = false;
     this.resizePending = false;
 
-    this._pageEnterTime = Date.now();   // horodatage d'arrivée sur la page courante
-    this._pageAtLastCommit = null;       // dernière page comptée (pour anti-doublon rapide)
+    this._pageEnterTime = Date.now();
+    this._pageAtLastCommit = null;
 
     this.imageCache = new LRUCache(30);
     this.elements = {};
@@ -767,11 +767,11 @@ class QuranReader {
 
   _commitPageIfRead(leavingPage) {
     if (!leavingPage || leavingPage < 1 || leavingPage > 604) return;
-    if (this.isRestoring) return;                                   // pas en restauration
-    if (leavingPage === this._pageAtLastCommit) return;             // anti-doublon rapide
+    if (this.isRestoring) return;
+    if (leavingPage === this._pageAtLastCommit) return;
 
     const elapsed = Date.now() - this._pageEnterTime;
-    if (elapsed < 10000) return;                                    // < 10s → pas lue
+    if (elapsed < 10000) return;
 
     this._pageAtLastCommit = leavingPage;
     window.statsManager?.commitPageRead?.(leavingPage, elapsed);
@@ -1259,7 +1259,6 @@ class QuranReader {
     this.removeSwipeNavigation();
     this.imageCache.clear();
 
-    // Nettoyage du menu contextuel aya
     this.ayaContextMenu?.destroy();
     this.ayaContextMenu = null;
   }
