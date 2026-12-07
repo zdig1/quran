@@ -66,7 +66,6 @@
     --color-gold: #ffaa00;
     --color-white: #ffffff;
     --white: #ffffff;
-    /* blanc fixe (texte sur fond coloré), identique en mode nuit */
     --primary: #1a5e25;
     --primary-dark: #0d4214;
     --primary-light: rgba(26, 94, 37, 0.1);
@@ -2529,7 +2528,7 @@
 
   /* ---------- Bouton Play/Pause central ---------- */
   .audio-btn.play-main-btn {
-    background-color: var(--primary);
+    background-color: var(--text-lighter);
     color: var(--white);
     width: 2.8rem;
     height: 2.8rem;
@@ -2539,6 +2538,11 @@
     align-items: center;
     justify-content: center;
     padding: 0;
+    transition: background-color var(--t-fast);
+  }
+
+  .audio-btn.play-main-btn.playing {
+    background-color: var(--primary);
   }
 
   .audio-btn.play-main-btn:active {

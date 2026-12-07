@@ -1283,12 +1283,11 @@ class QuranAudioPlayer {
     }, 500);
   }
 
-  /** Joue une seule aya puis s'arrête. */
   _playSingleAya(surah, ayah) {
     this._memExit();
     this._setSurah(surah, ayah);
     this._singleAyaMode = true;
-    this._showMiniBar();
+    this._hideMiniBar(true);
     this.play();
   }
 
