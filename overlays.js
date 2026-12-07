@@ -1020,18 +1020,21 @@ class OverlayManager {
     if (!overlay?.content) return;
 
     const body = overlay.content;
-    body.innerHTML = `
-    <div class="aya-label">الانتقال إلى آية</div>
-    <div class="goto-row">
-      ${A.pairHtml("go", pos)}
-      <button type="button" class="confirm-btn ok aya-go" id="goAyaBtn">اذهب</button>
+    body.innerHTML = /*html*/ `
+  <div class="aya-label">الانتقال إلى آية</div>
+  <div class="goto-row">
+    <div class="aya-pair">
+      <button type="button" class="custom-select-btn" id="goS"><span class="custom-select-val"></span><span class="custom-select-arrow">▾</span></button>
+      <input type="tel" id="goAyaField" class="search-input" inputmode="numeric" pattern="[0-9]*">
     </div>
-    <div class="aya-label">الانتقال إلى صفحة (1-604)</div>
-    <div class="page-input-row">
-      <input type="tel" id="goPageField" class="search-input"
-             inputmode="numeric" pattern="[0-9]*" placeholder="1-604">
-      <button type="button" class="confirm-btn ok" id="goPageBtn">اذهب</button>
-    </div>`;
+    <button type="button" class="confirm-btn ok aya-go" id="goAyaBtn">اذهب</button>
+  </div>
+  <div class="aya-label">الانتقال إلى صفحة (1-604)</div>
+  <div class="page-input-row">
+    <input type="tel" id="goPageField" class="search-input"
+           inputmode="numeric" pattern="[0-9]*" placeholder="1-604">
+    <button type="button" class="confirm-btn ok" id="goPageBtn">اذهب</button>
+  </div>`;
 
     const field = body.querySelector("#goPageField");
     const goAyaBtn = body.querySelector("#goAyaBtn");
@@ -1059,15 +1062,53 @@ class OverlayManager {
         field.selectionStart === field.selectionEnd) selectAll();
     });
 
-    A.bindPair(body, "go", pos, () => {
+    const ayaField = body.querySelector("#goAyaField");
+    const sBtn = body.querySelector("#goS");
+    const toLatin = (s) => String(s).replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 1632);
+    const maxAya = () => A.totalOf(pos.s) || 1;
+
+    const syncPage = () => {
       const pg = pageOf();
       if (pg) {
         field.value = String(pg);
         if (document.activeElement === field) selectAll();
       }
+    };
+
+    const refresh = () => {
+      const s = A.surahs().find((x) => Number(x.s_id) === Number(pos.s));
+      sBtn.querySelector(".custom-select-val").textContent = `${pos.s}. ${s?.name || ""}`;
+      ayaField.placeholder = `1-${maxAya()}`;
+      ayaField.value = String(pos.a);
+    };
+    refresh();
+
+    sBtn.addEventListener("click", () =>
+      window.Picker.open(
+        APP_TEXTS.pickSurah,
+        A.surahs().map((s) => ({ value: s.s_id, label: `${s.s_id}. ${s.name}` })),
+        pos.s,
+        (v) => { pos.s = +v; pos.a = 1; refresh(); syncPage(); },
+      ),
+    );
+
+    ayaField.addEventListener("focus", () => ayaField.select?.());
+    ayaField.addEventListener("input", () => {
+      const v = parseInt(toLatin(ayaField.value), 10);
+      if (Number.isInteger(v) && v >= 1 && v <= maxAya()) { pos.a = v; syncPage(); }
+    });
+    ayaField.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); goAyaBtn.click(); }
     });
 
     goAyaBtn.addEventListener("click", () => {
+      const a = parseInt(toLatin(ayaField.value), 10);
+      if (!Number.isInteger(a) || a < 1 || a > maxAya()) {
+        window.quranApp?.showToast(`⚠️ رقم آية غير صالح (1-${maxAya()})`);
+        ayaField.focus();
+        return;
+      }
+      pos.a = a;
       const page = pageOf();
       if (!page) {
         window.quranApp?.showToast("⚠️ لم يتم العثور على الآية");
@@ -1081,7 +1122,7 @@ class OverlayManager {
     });
 
     const goPage = () => {
-      const page = parseInt(field.value, 10);
+      const page = parseInt(toLatin(field.value), 10);
       if (!AppUtils.isValidPage(page)) {
         window.quranApp?.showToast("⚠️ رقم صفحة غير صالح (1-604)");
         field.focus();
