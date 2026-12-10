@@ -3911,4 +3911,21 @@
   .sepia-mode .footer-surah {
     color: var(--text);
   }
+
+  .sepia-mode .tajweed-image img,
+  .sepia-mode .khatm-page img {
+    filter: sepia(0.5) saturate(1.2) brightness(0.92) contrast(1.02);
+    background-color: var(--bg);
+  }
+
+  /* Dans @layer themes, bloc .sepia-mode */
+  .sepia-mode .aya-highlight {
+    background: rgba(184, 137, 42, 0.3);
+    /* brun doré */
+  }
+
+  .sepia-mode .audio-warning {
+    background: rgba(184, 137, 42, 0.15);
+    color: #6b4a0d;
+  }
 }
