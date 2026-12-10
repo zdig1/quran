@@ -32,7 +32,7 @@
 }
 
 /* Ordre de priorité des couches : la dernière gagne (utils > night > app > ui > base) */
-@layer base, ui, app, night, utils;
+@layer base, ui, app, night, themes, utils;
 
 /* ============================================================
    COUCHE base — variables (thème clair et nuit) et styles de base
@@ -65,6 +65,7 @@
     --color-red: #d32f2f;
     --color-gold: #ffaa00;
     --color-white: #ffffff;
+    --active-green: #2e7d32;
     --white: #ffffff;
     --primary: #1a5e25;
     --primary-dark: #0d4214;
@@ -100,6 +101,7 @@
     --color-red: #ff6b6b;
     --color-gold: #ffcc00;
     --color-white: #2d2d2d;
+    --active-green: #2e7d32;
     --primary: #4caf50;
     --primary-dark: #388e3c;
     --primary-light: rgba(76, 175, 80, 0.2);
@@ -1092,7 +1094,7 @@
     aspect-ratio: var(--page-aspect);
     margin: 0;
     padding: 0;
-    background-color: #fff;
+    background-color: var(--surface);
   }
 
   .page-image[data-loaded="false"] {
@@ -1241,18 +1243,30 @@
     flex-shrink: 0;
   }
 
-  /* Grille principale du signet (3 colonnes) */
+  /* Grille principale du signet (4 colonnes) */
   .bookmark-grid-3col {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 2fr) auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
     align-items: center;
     gap: var(--space-sm);
     width: 100%;
     padding: 6px 0;
   }
 
-  /* --- Colonne de droite --- */
+  /* Col 0 : icône ✏️ (centrée sur les 2 lignes) */
+  .bookmark-grid-3col .item-edit-col {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Col 1 : nom (L1) + date (L2) */
   .bookmark-grid-3col .item-right-col {
+    grid-column: 2;
+    grid-row: 1 / span 2;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -1265,7 +1279,6 @@
     gap: var(--space-sm);
   }
 
-  /* Empêche le nom de pousser la date */
   .bookmark-grid-3col .item-title-row .item-title {
     flex: 1;
     white-space: nowrap;
@@ -1274,19 +1287,18 @@
   }
 
   .bookmark-grid-3col .item-date-row {
-    padding-right: 36px;
-    /* Aligne la date sous le nom (après le crayon) */
     margin-top: 2px;
   }
 
-  /* --- Colonne du centre --- */
+  /* Col 2 : page (L1) + heure (L2) */
   .bookmark-grid-3col .item-center-col {
+    grid-column: 3;
+    grid-row: 1 / span 2;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 2px;
-    transform: translateX(-6px);
   }
 
   .bookmark-grid-3col .item-center-col .bookmark-time {
@@ -1297,8 +1309,9 @@
     direction: ltr;
   }
 
-  /* --- Colonne de gauche --- */
   .bookmark-grid-3col .item-left-col {
+    grid-column: 4;
+    grid-row: 1 / span 2;
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -2542,7 +2555,7 @@
   }
 
   .audio-btn.play-main-btn.playing {
-    background-color: var(--primary);
+    background-color: var(--active-green);
   }
 
   .audio-btn.play-main-btn:active {
@@ -2642,7 +2655,7 @@
     height: 3.2rem;
     border-radius: 50%;
     background: var(--mini-bar-bg);
-    color: white;
+    color: var(--primary);
     font-size: var(--text-3xl);
     border: none;
     cursor: pointer;
@@ -2679,7 +2692,7 @@
   }
 
   .audio-fab.playing .fab-indicator {
-    background-color: var(--primary);
+    background-color: var(--active-green);
   }
 
   .audio-status.error {
@@ -3820,5 +3833,82 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+  }
+}
+
+@layer themes {
+  .sepia-mode {
+    /* Fonds plus bruns */
+    --bg: #e8dcc0;
+    /* au lieu de #f4ecd8 */
+    --surface: #efe4cc;
+    /* au lieu de #faf3e0 */
+    --surface-alt: #ddd0b0;
+    /* au lieu de #ede4d0 */
+
+    /* Texte plus foncé */
+    --text: #2e2318;
+    /* au lieu de #3e3226 */
+    --text-light: #5a4830;
+    /* au lieu de #6b5d4a */
+    --text-lighter: #8a7658;
+    /* au lieu de #a89882 */
+
+    /* Bordures plus visibles */
+    --border: #c4b089;
+    /* au lieu de #d9cdb5 */
+    --border-dark: #a89060;
+    /* au lieu de #c4b59a */
+
+    /* Primaire plus brun */
+    --primary: #5a4828;
+    /* au lieu de #6b5d3a */
+    --primary-dark: #3a2c14;
+    --primary-light: rgba(90, 72, 40, 0.15);
+
+    /* Couleurs sémantiques */
+    --color-red: #8f3524;
+    --color-blue: #36526b;
+    --color-brown: #4f331f;
+    --color-violet: #5e3869;
+    --color-gold: #8c600d;
+    --color-white: #efe4cc;
+    --active-green: #3a5c2a;
+
+    /* Ombres plus marquées */
+    --shadow: 0 2px 10px rgba(46, 35, 24, 0.15);
+    --shadow-heavy: 0 5px 20px rgba(46, 35, 24, 0.22);
+
+    /* Overlays */
+    --scrim: rgba(46, 35, 24, 0.55);
+    --popup-bg: rgba(46, 35, 24, 0.92);
+    --glass-bg: rgba(239, 228, 204, 0.9);
+
+    /* Composants */
+    --current-item-bg: #cdb886;
+    --mini-bar-bg: #efe4ccd9;
+  }
+
+  .sepia-mode .page-wrapper {
+    background-color: #e8dcc0;
+  }
+
+  .sepia-mode :is(.page-image, .portrait-image, .landscape-image) {
+    mix-blend-mode: multiply;
+    filter: brightness(0.94) contrast(1.02);
+    /* assombrit légèrement */
+  }
+
+  .sepia-mode .header-btn {
+    color: var(--primary);
+    border: 1px solid var(--border);
+  }
+
+  .sepia-mode .footer-value {
+    color: var(--primary-dark);
+  }
+
+  .sepia-mode .footer-surah {
+    color: var(--text);
   }
 }

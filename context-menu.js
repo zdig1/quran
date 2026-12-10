@@ -106,6 +106,7 @@ class AyaContextMenu {
     if (e.button !== undefined && e.button !== 0) return;
     if (this.menuEl?.contains(e.target)) return;
 
+     if (this.reader?.autoScrollActive) return;
     const pageWrapper = e.target?.closest?.(".page-wrapper");
     if (!pageWrapper) return;
 

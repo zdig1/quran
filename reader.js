@@ -1098,8 +1098,6 @@ class QuranReader {
     });
 
     this._on(window, APP_EVENTS.overlayOpened, () => {
-      this.buttonsVisible = true;
-      this.applyButtonsVisibility();
       this.enableTapDetection(false);
       this._dialogOpen = true;
     });

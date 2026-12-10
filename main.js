@@ -112,7 +112,8 @@ class QuranApp {
     const page = parseInt(AppStore.get(STORAGE_KEYS.lastPage), 10);
     this.lastPage = AppUtils.isValidPage(page) ? page : 1;
 
-    this.theme = AppStore.get(STORAGE_KEYS.theme) === "night" ? "night" : "light";
+    const saved = AppStore.get(STORAGE_KEYS.theme);
+    this.theme = ["light", "sepia", "night"].includes(saved) ? saved : "light";
 
     const pinned = AppStore.getJSON(STORAGE_KEYS.pinned, []);
     this.pinnedSurahs = this._normalizePinnedSurahs(pinned);
@@ -446,7 +447,7 @@ class QuranApp {
       this.lastPage = page;
       window.quranReader?.goToPage?.(page);
     }
-    if (imported.theme === "light" || imported.theme === "night") {
+    if (["light", "sepia", "night"].includes(imported.theme)) {
       this.theme = imported.theme;
       this.applyTheme();
       this.updateAllThemeIcons();
@@ -481,16 +482,29 @@ class QuranApp {
   // ---------- Thème ----------
 
   applyTheme() {
-    document.body.classList.toggle("night-mode", this.theme === "night");
+    document.body.classList.remove("night-mode", "sepia-mode");
+    if (this.theme === "night") document.body.classList.add("night-mode");
+    else if (this.theme === "sepia") document.body.classList.add("sepia-mode");
+
+    const colors = { light: "#1a5e25", sepia: "#8b6914", night: "#1a1a1a" };
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", colors[this.theme] || colors.light);
   }
 
   toggleTheme() {
-    const isNight = document.body.classList.toggle("night-mode");
-    this.theme = isNight ? "night" : "light";
+    const order = ["light", "sepia", "night"];
+    const idx = order.indexOf(this.theme);
+    this.theme = order[(idx + 1) % order.length];
+    this.applyTheme();
     this.saveToLocalStorage();
     this.updateAllThemeIcons();
     AppUtils.emit("quran:themeChanged", { theme: this.theme });
-    this.showToast(isNight ? "🌙 تفعيل الوضع الليلي" : "☀️ تفعيل الوضع النهاري");
+    const labels = {
+      light: "☀️ الوضع النهاري",
+      sepia: "📜 الوضع البنّي",
+      night: "🌙 الوضع الليلي",
+    };
+    this.showToast(labels[this.theme]);
   }
 
   updateAllThemeIcons() {

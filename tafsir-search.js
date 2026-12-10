@@ -949,9 +949,16 @@ class TafsirSearchManager {
   // ---------- 13. Police et thème du tafsir ----------
 
   _updateThemeToggleBtn(btn) {
-    const isNight = document.body.classList.contains("night-mode");
-    btn.textContent = isNight ? "☀️" : "🌙";
-    btn.setAttribute("aria-label", isNight ? "الوضع النهاري" : "الوضع الليلي");
+    if (!btn) return;
+    const theme = window.quranApp?.theme || "light";
+    const map = {
+      light: { icon: "📜", label: "الوضع البنّي" },
+      sepia: { icon: "🌙", label: "الوضع الليلي" },
+      night: { icon: "☀️", label: "الوضع النهاري" },
+    };
+    const { icon, label } = map[theme] || map.light;
+    btn.textContent = icon;
+    btn.setAttribute("aria-label", label);
   }
 
   initTafsirFontControls() {
@@ -1053,6 +1060,9 @@ class TafsirSearchManager {
     // ─── Bouton thème ───
     this._updateThemeToggleBtn($("tafsirThemeToggle"));
     on("tafsirThemeToggle", () => window.quranApp?.toggleTheme());
+    window.addEventListener("quran:themeChanged", () => {
+      this._updateThemeToggleBtn(document.getElementById("tafsirThemeToggle"));
+    });
 
     // ─── Bouton masquage tafsir (avec préservation du scroll) ───
     on("tafsirMaskToggle", () => {

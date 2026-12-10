@@ -820,44 +820,45 @@ class OverlayManager {
     const bookmarkPage = Number(bookmark.page);
     const isSamePage = bookmarkPage === currentPage;
 
-    // ─── La Grille Principale ───
+    // ─── La grille 4 colonnes ───
     const grid = AppUtils.el("div", "bookmark-grid-3col");
 
-    // --- Colonne de DROITE (Ligne 1 : Nom / Ligne 2 : Date) ---
-    const rightCol = AppUtils.el("div", "item-right-col");
-
-    const nameRow = AppUtils.el("div", "item-title-row");
-    nameRow.append(
+    // Col 0 : icône ✏️
+    const editCol = AppUtils.el("div", "item-edit-col");
+    editCol.appendChild(
       this._makeBookmarkIconBtn("icon-btn--edit", "تعديل الاسم", "✏️", bookmark.id),
-      nameSpan,
     );
 
+    // Col 1 : nom + date
+    const rightCol = AppUtils.el("div", "item-right-col");
+    const nameRow = AppUtils.el("div", "item-title-row");
+    nameRow.appendChild(nameSpan);   // ← plus d'icône ✏️ ici
     const dateRow = AppUtils.el("div", "item-date-row");
-    dateRow.appendChild(AppUtils.el("span", "note-small", this._formatDate(bookmark.lastModified) || "غير معروف"));
-
+    dateRow.appendChild(
+      AppUtils.el("span", "note-small", this._formatDate(bookmark.lastModified) || "غير معروف"),
+    );
     rightCol.append(nameRow, dateRow);
 
-
-    // --- Colonne du CENTRE (Ligne 1 : Page / Ligne 2 : Heure) ---
+    // Col 2 : page + heure
     const centerCol = AppUtils.el("div", "item-center-col");
     centerCol.appendChild(R.createPageTag(bookmark.page));
-    centerCol.appendChild(AppUtils.el("span", "note-small bookmark-time", this._formatTime(bookmark.lastModified)));
+    centerCol.appendChild(
+      AppUtils.el("span", "note-small bookmark-time", this._formatTime(bookmark.lastModified)),
+    );
 
-
-    // --- Colonne de GAUCHE (Ligne 1 : Boutons / Ligne 2 : Vide) ---
+    // Col 3 : actions ♻️ 🗑️
     const leftCol = AppUtils.el("div", "item-left-col");
     if (!isSamePage) {
       leftCol.appendChild(
-        this._makeBookmarkIconBtn("icon-btn--replace", "استبدال الصفحة بالصفحة الحالية", "♻️", bookmark.id),
+        this._makeBookmarkIconBtn("icon-btn--replace", "استبدال الصفحة", "♻️", bookmark.id),
       );
     }
     leftCol.appendChild(
       this._makeBookmarkIconBtn("icon-btn--remove", "حذف", "🗑️", bookmark.id),
     );
 
-
-    // --- Assemblage ---
-    grid.append(rightCol, centerCol, leftCol);
+    // Assemblage : 4 colonnes
+    grid.append(editCol, rightCol, centerCol, leftCol);
     item.appendChild(grid);
 
     this.attachBookmarkEvents(item, bookmark);
@@ -1351,11 +1352,13 @@ class OverlayManager {
 
   updateThemeButtonText() {
     const textSpan = this.elements.themeBtn?.querySelector(".menu-text");
-    if (textSpan) {
-      textSpan.textContent = document.body.classList.contains("night-mode")
-        ? "الوضع النهاري"
-        : "الوضع الليلي";
-    }
+    if (!textSpan) return;
+    const next = {
+      light: "الوضع البنّي",
+      sepia: "الوضع الليلي",
+      night: "الوضع النهاري",
+    };
+    textSpan.textContent = next[window.quranApp?.theme || "light"] || next.light;
   }
 
   showOverlay(name) {
@@ -1365,10 +1368,6 @@ class OverlayManager {
     overlay.element.classList.add("show");
     document.body.style.overflow = "hidden";
     this.currentOverlay = name;
-    if (window.quranReader) {
-      window.quranReader.buttonsVisible = true;
-      window.quranReader.applyButtonsVisibility();
-    }
     AppUtils.emit(APP_EVENTS.overlayOpened, { overlay: name });
   }
 
