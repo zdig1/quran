@@ -23,9 +23,11 @@ const CORE_ASSETS = [
   './reader.js',
   './overlays.js',
   './tafsir-search.js',
+  './offline-audio.js',
   './audio.js',
   './stats.js',
   './bootstrap.js',
+  './settings.js',
   // Données
   "./data/quran.json",
   "./data/tafsir.json",

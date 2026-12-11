@@ -574,7 +574,10 @@ class StatsManager {
       ? `<button type="button" class="stats-undo-btn" id="set_undo">↩️ استرجاع الإحصائيات المحذوفة</button>`
       : "";
 
-    return `<div class="stats-dlg-title">إعدادات الإحصائيات</div>
+    return `<div class="stats-dlg-head">
+         <span class="stats-dlg-title">إعدادات الإحصائيات</span>
+         <button type="button" class="close-btn" id="set_save" aria-label="إغلاق">✕</button>
+       </div>
 
        <div class="stats-set-card">
          <div class="stats-set-head">
@@ -608,7 +611,6 @@ class StatsManager {
          </div>
        </div>
 
-<button type="button" class="confirm-btn ok khatma-btn" id="set_save">تم</button>
        <div class="stats-danger">
          ${undoBtn}
          <button type="button" class="stats-reset-btn" id="set_reset">🗑️ إعادة تعيين الإحصائيات</button>

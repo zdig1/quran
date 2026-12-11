@@ -486,7 +486,7 @@ class QuranApp {
     if (this.theme === "night") document.body.classList.add("night-mode");
     else if (this.theme === "sepia") document.body.classList.add("sepia-mode");
 
-    const colors = { light: "#1a5e25", sepia: "#8b6914", night: "#1a1a1a" };
+    const colors = { light: "#1a5e25", sepia: "#6b4a22", night: "#1a1a1a" };
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", colors[this.theme] || colors.light);
   }
@@ -509,7 +509,6 @@ class QuranApp {
 
   updateAllThemeIcons() {
     const btn = document.getElementById("tafsirThemeToggle");
-    if (btn) btn.textContent = this._isNightMode() ? "☀️" : "🌙";
     window.overlayManager?.updateThemeButtonText();
   }
 

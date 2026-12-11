@@ -6,7 +6,7 @@
      base   variables (thème clair + nuit) et styles de base
      ui     composants réutilisables : boutons, overlays, listes, menus déroulants, picker
      app    écrans : en-tête/pied de page, lecteur, sourates, signets, recherche, tafsir, audio…
-     night  exceptions du mode nuit (le reste passe par les variables du thème)
+     theme night  spia exceptions du mode nuit (le reste passe par les variables du thème)
      utils  utilitaires (.hidden…), toujours prioritaires
    ============================================================ */
 
@@ -31,8 +31,8 @@
   }
 }
 
-/* Ordre de priorité des couches : la dernière gagne (utils > night > app > ui > base) */
-@layer base, ui, app, night, themes, utils;
+/* Ordre de priorité des couches : la dernière gagne (utils > themes > app > ui > base) */
+@layer base, ui, app, themes, utils;
 
 /* ============================================================
    COUCHE base — variables (thème clair et nuit) et styles de base
@@ -92,32 +92,6 @@
     --current-item-bg: rgb(146, 178, 152);
     --mini-bar-bg: #ffffffd7;
     --page-aspect: 700 / 1100;
-  }
-
-  .night-mode {
-    --color-blue: #64b5f6;
-    --color-brown: #bcaaa4;
-    --color-violet: #ce93d8;
-    --color-red: #ff6b6b;
-    --color-gold: #ffcc00;
-    --color-white: #2d2d2d;
-    --active-green: #2e7d32;
-    --primary: #4caf50;
-    --primary-dark: #388e3c;
-    --primary-light: rgba(76, 175, 80, 0.2);
-    --bg: #000000;
-    --surface: #1e1e1e;
-    --surface-alt: #252525;
-    --text: #ffffff;
-    --text-light: #b0b0b0;
-    --text-lighter: #777777;
-    --border: #333333;
-    --border-dark: #444444;
-    --shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-    --shadow-heavy: 0 5px 20px rgba(0, 0, 0, 0.4);
-    --glass-bg: rgba(30, 30, 30, 0.7);
-    --current-item-bg: #2a4a2a;
-    --mini-bar-bg: #1a1a1ad7;
   }
 
   /*  Base  */
@@ -2453,6 +2427,226 @@
     margin: 0.4rem 0;
   }
 
+  .audio-offline-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0.4rem 0;
+  }
+
+  .offline-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .offline-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+    padding: 12px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius-lg);
+  }
+
+  .offline-usage {
+    font-weight: 700;
+    color: var(--primary);
+  }
+
+  .offline-free,
+  .offline-hint {
+    margin: 0;
+    text-align: center;
+    font-size: var(--text-sm);
+    color: var(--text-lighter);
+  }
+
+  .offline-job {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius-lg);
+  }
+
+  .offline-job[hidden] {
+    display: none;
+  }
+
+  .offline-bar {
+    width: 100%;
+    height: 8px;
+    overflow: hidden;
+    background: var(--surface-alt);
+    border-radius: var(--border-radius-pill);
+  }
+
+  .offline-bar span {
+    display: block;
+    height: 100%;
+    background: var(--active-green);
+    transition: width 0.2s ease;
+  }
+
+  .offline-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .offline-btn {
+    padding: 10px 14px;
+    font: inherit;
+    color: var(--text);
+    cursor: pointer;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius-pill);
+  }
+
+  .offline-btn.danger {
+    color: var(--color-red);
+  }
+
+  .offline-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .offline-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .offline-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius-lg);
+  }
+
+  .offline-row-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .offline-row-name {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .offline-row-meta {
+    font-size: var(--text-sm);
+    color: var(--text-lighter);
+  }
+
+  .offline-tag {
+    padding: 2px 8px;
+    font-size: 0.75rem;
+    color: var(--primary);
+    background: var(--primary-light);
+    border-radius: var(--border-radius-pill);
+  }
+
+  .offline-tag.auto {
+    color: var(--text-light);
+    background: var(--surface-alt);
+  }
+
+  .offline-del {
+    background: none;
+    border: none;
+    padding: 4px;
+    font-size: 1.2rem;
+    cursor: pointer;
+  }
+
+  .offline-reciter-block {
+    flex-shrink: 0;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius-lg);
+  }
+
+  .offline-reciter-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    list-style: none;
+    background: var(--surface-alt);
+  }
+
+  .offline-reciter-head::-webkit-details-marker {
+    display: none;
+  }
+
+  .offline-reciter-head::before {
+    content: "▾";
+    color: var(--text-lighter);
+  }
+
+  .offline-reciter-block:not([open]) .offline-reciter-head::before {
+    content: "◂";
+  }
+
+  .offline-reciter-name {
+    flex: 1;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .offline-reciter-block .offline-list {
+    padding: 8px;
+  }
+
+  .offline-resume {
+    background: none;
+    border: none;
+    padding: 4px;
+    font-size: 1.2rem;
+    cursor: pointer;
+  }
+
+  .offline-remote {
+    margin-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+
+  .offline-remote-head {
+    padding: 10px 12px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text-light);
+    list-style: none;
+  }
+
+  .offline-remote-head::-webkit-details-marker {
+    display: none;
+  }
+
+  .offline-row-progress {
+    font-size: var(--text-sm);
+    color: var(--primary);
+    white-space: nowrap;
+  }
+
   .audio-sleep-pill {
     display: inline-flex;
     align-items: center;
@@ -2569,10 +2763,6 @@
     width: 30px;
     height: 30px;
     flex-shrink: 0;
-  }
-
-  .night-mode .audio-btn.play-main-btn {
-    color: #111111;
   }
 
   /* Spinner blanc pour le bouton Play/Pause central */
@@ -2699,30 +2889,6 @@
     color: var(--color-red);
   }
 
-  .sleep-options {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .sleep-option {
-    padding: 15px 20px;
-    background: none;
-    border: none;
-    border-bottom: 1px solid var(--border);
-    font: inherit;
-    text-align: right;
-    cursor: pointer;
-  }
-
-  .sleep-option:hover {
-    background: var(--surface-alt);
-  }
-
-  .sleep-option.active {
-    color: var(--primary);
-    font-weight: bold;
-  }
-
   #audioOverlay .custom-select-dropdown {
     display: none;
   }
@@ -2804,12 +2970,6 @@
     background: var(--primary);
     border-color: var(--primary);
     font-weight: 600;
-  }
-
-  .mem-settings-panel {
-    padding: var(--space-md);
-    background: var(--surface);
-    text-align: right;
   }
 
   .aya-label {
@@ -3525,6 +3685,25 @@
     color: var(--primary);
   }
 
+  .stats-dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-md);
+  }
+
+  .stats-dlg-head .stats-dlg-title {
+    margin: 0;
+  }
+
+  .stats-dlg-head .close-btn {
+    background: none;
+    border: none;
+    font-size: var(--text-xl);
+    color: var(--text);
+    cursor: pointer;
+  }
+
   /* --- Boutons de confirmation en colonne (utilisés par les dialogues stats) --- */
   .confirm-buttons.col {
     flex-direction: column;
@@ -3674,15 +3853,120 @@
     border-bottom: 7px solid var(--popup-bg);
   }
 
-  .night-mode .aya-context-menu {
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7);
+}
+
+
+@layer app {
+  .settings-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 8px 12px 24px;
+  }
+
+  .settings-section {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius-lg);
+  }
+
+  .settings-section-title {
+    margin: 0;
+    padding: 10px 14px 6px;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--text-light);
+    background: var(--surface-alt);
+  }
+
+  .settings-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 13px 14px;
+    font: inherit;
+    color: var(--text);
+    text-align: start;
+    text-decoration: none;
+    background: none;
+    border: none;
+    border-top: 1px solid var(--border);
+    cursor: pointer;
+  }
+
+  .settings-section-title+.settings-row {
+    border-top: none;
+  }
+
+  .settings-row:active {
+    background: var(--primary-light);
+  }
+
+  .settings-row-icon {
+    width: 1.6rem;
+    font-size: 1.2rem;
+    text-align: center;
+  }
+
+  .settings-row-label {
+    flex: 1;
+  }
+
+  .settings-row-value {
+    font-size: var(--text-sm);
+    color: var(--text-lighter);
+  }
+
+  .settings-row-chevron {
+    font-size: 1.3rem;
+    color: var(--text-lighter);
+  }
+
+  .settings-version {
+    margin: 0;
+    text-align: center;
+    font-size: var(--text-sm);
+    color: var(--text-lighter);
+    flex-shrink: 0;
   }
 }
 
 /* ============================================================
    COUCHE night — exceptions du mode nuit (le reste passe par les variables)
    ============================================================ */
-@layer night {
+@layer themes {
+
+  .night-mode {
+    --color-blue: #64b5f6;
+    --color-brown: #bcaaa4;
+    --color-violet: #ce93d8;
+    --color-red: #ff6b6b;
+    --color-gold: #ffcc00;
+    --color-white: #2d2d2d;
+    --active-green: #2e7d32;
+    --primary: #4caf50;
+    --primary-dark: #388e3c;
+    --primary-light: rgba(76, 175, 80, 0.2);
+    --bg: #000000;
+    --surface: #1e1e1e;
+    --surface-alt: #252525;
+    --text: #ffffff;
+    --text-light: #b0b0b0;
+    --text-lighter: #777777;
+    --border: #333333;
+    --border-dark: #444444;
+    --shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    --shadow-heavy: 0 5px 20px rgba(0, 0, 0, 0.4);
+    --glass-bg: rgba(30, 30, 30, 0.7);
+    --current-item-bg: #2a4a2a;
+    --mini-bar-bg: #1a1a1ad7;
+  }
 
   /*  Mode nuit — Boutons de confirmation  */
   .night-mode .confirm-btn {
@@ -3790,6 +4074,14 @@
   .night-mode .aya-highlight {
     background: rgba(255, 213, 0, 0.2);
   }
+
+  .night-mode .audio-btn.play-main-btn {
+    color: #111111;
+  }
+
+  .night-mode .aya-context-menu {
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7);
+  }
 }
 
 /* ============================================================
@@ -3836,67 +4128,63 @@
   }
 }
 
+/* ============================================================
+     1. VARIABLES DU THÈME SÉPIA
+     ============================================================ */
 @layer themes {
+
   .sepia-mode {
-    /* Fonds plus bruns */
-    --bg: #e8dcc0;
-    /* au lieu de #f4ecd8 */
-    --surface: #efe4cc;
-    /* au lieu de #faf3e0 */
-    --surface-alt: #ddd0b0;
-    /* au lieu de #ede4d0 */
+    --bg: #d6bd8f;
+    --surface: #dfc99f;
+    --surface-alt: #c9ae7e;
 
-    /* Texte plus foncé */
-    --text: #2e2318;
-    /* au lieu de #3e3226 */
-    --text-light: #5a4830;
-    /* au lieu de #6b5d4a */
-    --text-lighter: #8a7658;
-    /* au lieu de #a89882 */
+    --text: #2a1a0c;
+    --text-light: #55391b;
+    --text-lighter: #7f6340;
 
-    /* Bordures plus visibles */
-    --border: #c4b089;
-    /* au lieu de #d9cdb5 */
-    --border-dark: #a89060;
-    /* au lieu de #c4b59a */
+    --border: #b39565;
+    --border-dark: #94764a;
 
-    /* Primaire plus brun */
-    --primary: #5a4828;
-    /* au lieu de #6b5d3a */
-    --primary-dark: #3a2c14;
-    --primary-light: rgba(90, 72, 40, 0.15);
-
-    /* Couleurs sémantiques */
+    --primary: #5c3a1a;
+    --primary-dark: #3a2210;
+    --primary-light: rgba(92, 58, 26, 0.16);
     --color-red: #8f3524;
     --color-blue: #36526b;
     --color-brown: #4f331f;
     --color-violet: #5e3869;
     --color-gold: #8c600d;
-    --color-white: #efe4cc;
     --active-green: #3a5c2a;
+    --color-white: #dfc99f;
 
-    /* Ombres plus marquées */
-    --shadow: 0 2px 10px rgba(46, 35, 24, 0.15);
-    --shadow-heavy: 0 5px 20px rgba(46, 35, 24, 0.22);
+    --shadow: 0 2px 10px rgba(42, 26, 12, 0.18);
+    --shadow-heavy: 0 5px 20px rgba(42, 26, 12, 0.26);
+    --scrim: rgba(42, 26, 12, 0.58);
+    --popup-bg: rgba(42, 26, 12, 0.93);
+    --glass-bg: rgba(223, 201, 159, 0.9);
 
-    /* Overlays */
-    --scrim: rgba(46, 35, 24, 0.55);
-    --popup-bg: rgba(46, 35, 24, 0.92);
-    --glass-bg: rgba(239, 228, 204, 0.9);
-
-    /* Composants */
-    --current-item-bg: #cdb886;
-    --mini-bar-bg: #efe4ccd9;
+    --current-item-bg: #c2a06a;
+    --mini-bar-bg: #dfc99fd9;
   }
 
+  /* ============================================================
+     2. PAGES DU CORAN (lecteur)
+     ============================================================ */
   .sepia-mode .page-wrapper {
-    background-color: #e8dcc0;
+    background-color: var(--bg);
   }
 
   .sepia-mode :is(.page-image, .portrait-image, .landscape-image) {
     mix-blend-mode: multiply;
+    filter: brightness(0.92) contrast(1.04) sepia(0.12);
+  }
+
+  .sepia-mode :is(.khatm-page, .tajweed-image) {
+    background-color: var(--bg);
+  }
+
+  .sepia-mode :is(.khatm-page img, .tajweed-image img) {
+    mix-blend-mode: multiply;
     filter: brightness(0.94) contrast(1.02);
-    /* assombrit légèrement */
   }
 
   .sepia-mode .header-btn {
@@ -3912,16 +4200,16 @@
     color: var(--text);
   }
 
-  .sepia-mode .tajweed-image img,
-  .sepia-mode .khatm-page img {
-    filter: sepia(0.5) saturate(1.2) brightness(0.92) contrast(1.02);
-    background-color: var(--bg);
+  .sepia-mode .confirm-btn {
+    border-color: var(--border);
   }
 
-  /* Dans @layer themes, bloc .sepia-mode */
+  .sepia-mode .confirm-btn.ok {
+    border-color: var(--primary);
+  }
+
   .sepia-mode .aya-highlight {
     background: rgba(184, 137, 42, 0.3);
-    /* brun doré */
   }
 
   .sepia-mode .audio-warning {

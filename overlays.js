@@ -81,6 +81,11 @@ class OverlayManager {
       closeBtn: "closeAudioBtn",
       content: "audioContentContainer",
     },
+    offline: {
+      element: "offlineOverlay",
+      closeBtn: "closeOfflineBtn",
+      content: "offlineContent",
+    },
     memorize: {
       element: "memorizeOverlay",
       closeBtn: "closeMemorizeBtn",
@@ -682,7 +687,7 @@ class OverlayManager {
     const container = AppUtils.el("div", "bookmarks-overlay-content");
     container.append(list, form);
     if (!window.quranApp?.getKhatmaBookmark()) {
-      const khatmaBtn = AppUtils.el("button", "confirm-btn khatma-btn", "ضع علامة الختمة 🏴");
+      const khatmaBtn = AppUtils.el("button", "confirm-btn ok khatma-btn", "ضع علامة الختمة 🏴");
       khatmaBtn.addEventListener("click", () => this._setKhatmaHere(currentPage));
       container.append(khatmaBtn);
     }
@@ -1247,12 +1252,6 @@ class OverlayManager {
       <strong>مصحف التجويد الملون برواية حفص عن الإمام عاصم الكوفي</strong> من طريق الشاطبية.
     </p>
     <div class="contact-grid-container">
-      <button id="aboutBackupBtn" class="contact-box-item">
-        <span>💾 نسخ احتياطي</span>
-      </button>
-      <button id="shareAppBtn" class="contact-box-item">
-        <span>🔗 شارك التطبيق</span>
-      </button>
       <a href="https://quran-58c7cd.gitlab.io/" target="_blank" rel="noopener" class="contact-box-item">
         <span>🌐 زيارة الموقع</span>
       </a>
@@ -1288,6 +1287,11 @@ class OverlayManager {
     document.getElementById("aboutBackupBtn")?.addEventListener("click", () => {
       this.closeOverlay("about");
       this.showBackupDialog();
+    });
+
+    document.getElementById("aboutOfflineBtn")?.addEventListener("click", () => {
+      this.closeOverlay("about");
+      window.offlineAudio?.openManager();
     });
   }
 

@@ -149,6 +149,12 @@ class QuranAudioPlayer {
     this._mem = null;
     this._memTimer = null;
     this._memInternal = false;
+
+    this.offline = window.offlineAudio;
+    this._blobUrl = null;
+    this.offline.ready.then(() => this._updateOfflineUI());
+    window.addEventListener("offlineaudio:change", () => this._updateOfflineUI());
+    window.addEventListener("offlineaudio:progress", () => this._updateOfflineUI());
   }
 
   // ---------- Helpers ----------
@@ -607,8 +613,24 @@ class QuranAudioPlayer {
     this._clearMemTimer();
     this._mem = { ...cfg, vDone: 0, pDone: 0, waiting: false };
     this._memSetPos(cfg.from.s, cfg.from.a);
+    this._autoCacheRange(cfg.from, cfg.to);
     this.play();
     this._showMiniBar();
+  }
+
+  async _autoCacheRange(from, to) {
+    const rec = this.currentReciter?.id;
+    const n = this._memSpan(from, to);
+    if (!rec || n <= 0 || !navigator.onLine) return;
+    const list = [];
+    let p = { s: from.s, a: from.a };
+    for (let i = 0; i < n; i++) {
+      list.push(p);
+      p = this._memStepForward(p.s, p.a);
+    }
+    if (!this.offline.status(rec, list).missing.length) return;
+    if (n > 60 && !(await window.overlayManager.showConfirm(`تحميل ${n} آية ؟`))) return;
+    this.offline.download(rec, list, "auto");
   }
 
   openMemorize() {
@@ -658,6 +680,12 @@ class QuranAudioPlayer {
             <polygon points="8 6 18 12 8 18"/>
           </svg> بدء التلاوة
         </button>
+
+                     <div role="button" tabindex="0" class="mem-settings-btn" id="memOfflineBtn">
+          📥 التحميلات (تلقائي، حذف بعد 15 يومًا)
+        </div>
+
+        
       </div>`,
       (dialog, cleanup) => {
         const summary = dialog.querySelector("#memSummary");
@@ -682,6 +710,8 @@ class QuranAudioPlayer {
         dialog.querySelector("#memEditBtn").addEventListener("click", () => {
           this._showMemSettings(cfg, updateSummary);
         });
+        dialog.querySelector("#memOfflineBtn").addEventListener("click", () => window.offlineAudio.openManager());
+
 
         dialog.querySelector("#memGo").addEventListener("click", () => {
           if (this._memSpan(from, to) <= 0) {
@@ -702,7 +732,7 @@ class QuranAudioPlayer {
     let customOverlay = document.getElementById("memSettingsOverlay");
     if (customOverlay) customOverlay.remove();
 
-    const PAUSE_LABELS = { 0: "بدون انتظار", half: "0.5× الآية", same: "1× الآية", one_and_half: "1.5× الآية" };
+    const PAUSE_LABELS = { 0: "بدون انتظار", half: "½× الآية", same: "1× الآية", one_and_half: "1.5× الآية" };
 
     const chips = (key, values, fmt) =>
       `<div class="mem-chips" data-key="${key}">${values
@@ -789,6 +819,7 @@ class QuranAudioPlayer {
   // ---------- Minuterie (إيقاف تلقائي) ----------
 
   setSleepTimer(value) {
+    setTimeout(() => AppUtils.emit("quran:audioPrefsChanged"), 0);
     this.cancelSleepTimer();
     this._sleepChoice = value || 0;
     if (!value) {
@@ -874,7 +905,7 @@ class QuranAudioPlayer {
         ${coordsStatus}
         <div class="audio-select-row">
           ${CustomSelect.markup("reciterSelect", "اختر القارئ")}
-        </div>
+        </div> 
         
         <div class="audio-select-row audio-select-grid">
           ${CustomSelect.markup("surahSelectAudio", APP_TEXTS.pickSurah)}
@@ -917,6 +948,13 @@ class QuranAudioPlayer {
           </div>
           <div id="currentAyaRange" class="audio-aya-range"></div>
           <div id="memDisplay" class="audio-mem-display" style="display: none;"></div>
+        </div>
+
+       <div class="audio-offline-row">
+          <button type="button" class="audio-sleep-pill" id="offlineBtn">
+            <span id="offlineBtnLabel">⬇️ تحميل السورة</span>
+          </button>
+          <button type="button" class="audio-sleep-pill" id="offlineManageBtn" aria-label="إدارة التحميلات">📥</button>
         </div>
 
       <div class="audio-sleep-row">
@@ -1057,7 +1095,24 @@ class QuranAudioPlayer {
     this._updateReciterSelectButton();
   }
 
+  async showReciterPicker() {
+    await this.init();
+    const overlay = window.overlayManager.lazyLoadOverlay("audio");
+    if (!overlay?.content) return;
+    if (!overlay.contentGenerated) {
+      overlay.content.innerHTML = this.renderAudioUI();
+      overlay.contentGenerated = true;
+    }
+    this._cacheElements();
+    if (!this.currentReciter) {
+      this._selectReciter(window.quranApp.getPreference(`reciter_${this.currentRiwaya}`), false);
+    }
+    this._populateReciterSelect(this.currentRiwaya);
+    window.Picker.fromList("reciterSelectList", "اختر القارئ");
+  }
+
   _selectReciter(id, save = true) {
+    setTimeout(() => AppUtils.emit("quran:audioPrefsChanged"), 0);
     const reciters = RIWAYAT_CONFIG[this.currentRiwaya]?.reciters || [];
     if (!reciters.length) return;
 
@@ -1073,6 +1128,7 @@ class QuranAudioPlayer {
       this.audioElement.pause();
       this.play();
     }
+    this._updateOfflineUI(true);
   }
 
   _reloadPreferences() {
@@ -1184,6 +1240,58 @@ class QuranAudioPlayer {
   }
 
   // ---------- URL & Réseau ----------
+  async _resolveSrc(surah, ayah) {
+    const online = this._buildAyahUrl(surah, ayah);
+    if (!online) return null;
+    const local = await this.offline.getUrl(this.currentReciter.id, surah, ayah);
+    if (!local) return online;
+    if (this._blobUrl) URL.revokeObjectURL(this._blobUrl);
+    this._blobUrl = local;
+    return local;
+  }
+
+  _surahOfflineState() {
+    const rec = this.currentReciter?.id;
+    const s = this.currentSurah;
+    const count = this._surah(s)?.verses_count;
+    if (!rec || !s || !count) return null;
+    const list = this.offline.surahList(s, count);
+    return { rec, s, list, ...this.offline.status(rec, list) };
+  }
+
+  async _onOfflineClick() {
+    const off = this.offline;
+    if (off.job) { off.cancel(); return; }
+    const st = this._surahOfflineState();
+    if (!st) return;
+
+    if (st.have === st.total && st.manual === st.total) {
+      if (await window.overlayManager.showConfirm("حذف تحميل هذه السورة؟")) off.removeSurah(st.rec, st.s);
+      return;
+    }
+    if (st.missing.length && !navigator.onLine) {
+      window.quranApp?.showToast("✈️ تحقق من الاتصال بالإنترنت");
+      return;
+    }
+    const res = await off.download(st.rec, st.list, "manual");
+    if (res === "ok") window.quranApp?.showToast("✅ تم التحميل");
+    else if (res === "fail") window.quranApp?.showToast("⚠️ تعذر إكمال التحميل، أعد المحاولة");
+  }
+
+  _updateOfflineUI() {
+    const label = document.getElementById("offlineBtnLabel");
+    if (!label) return;
+    const job = this.offline.job;
+    if (job) {
+      label.textContent = `⏳ ${job.done} / ${job.total} — إلغاء`;
+      return;
+    }
+    const st = this._surahOfflineState();
+    if (!st || st.have === 0) label.textContent = "⬇️ تحميل السورة";
+    else if (st.have < st.total) label.textContent = `⬇️ تكملة التحميل (${st.missing.length})`;
+    else if (st.manual < st.total) label.textContent = "📌 تثبيت السورة (بدون حذف تلقائي)";
+    else label.textContent = "✅ محفوظة — حذف";
+  }
 
   _buildAyahUrl(surah, ayah) {
     if (!this.currentReciter) return null;
@@ -1206,7 +1314,7 @@ class QuranAudioPlayer {
 
   // ---------- Lecture ----------
 
-  play() {
+  async play() {
     if (this._isStarting) return;
     this._isStarting = true;
     this._clearKillTimers();
@@ -1222,7 +1330,8 @@ class QuranAudioPlayer {
 
     this.audioElement = this.audioA;
 
-    const url = this._buildAyahUrl(this.currentSurah, this.currentAyah);
+    const url = await this._resolveSrc(this.currentSurah, this.currentAyah);
+    if (!this._isStarting) return; // stop() appelé pendant l'attente
     if (!url) {
       this._isStarting = false;
       return;
@@ -1258,7 +1367,7 @@ class QuranAudioPlayer {
       this.audioElement.play().catch(() => this._showStatus("❌ تعذر التشغيل", true));
     } else {
       this.audioElement.dataset.basmala = "false";
-      if (!navigator.onLine) {
+      if (!navigator.onLine && !url.startsWith("blob:")) {
         this._showOfflineError();
         this._isStarting = false;
         return;
@@ -1383,7 +1492,7 @@ class QuranAudioPlayer {
         nextAyah = 1;
       } else return;
     }
-
+    if (this.offline.has(this.currentReciter?.id, nextSurah, nextAyah)) return;
     const url = this._buildAyahUrl(nextSurah, nextAyah);
     if (url && this.audioB.src !== url) {
       this.audioB.src = url;
@@ -1604,6 +1713,7 @@ class QuranAudioPlayer {
     this._updateUI();
     this._updateCurrentDisplay();
     this._updateSleepPill();
+    this._updateOfflineUI(true);
   }
 
   // ---------- Événements ----------
@@ -1723,6 +1833,8 @@ class QuranAudioPlayer {
     e.progressBar?.addEventListener("input", (ev) => this._onProgressInput(ev));
     e.repeatBtn?.addEventListener("click", () => this.cycleRepeat());
     e.sleepBtn?.addEventListener("click", () => this.openSleepPicker());
+    document.getElementById("offlineBtn")?.addEventListener("click", () => this._onOfflineClick());
+    document.getElementById("offlineManageBtn")?.addEventListener("click", () => window.offlineAudio.openManager());
   }
 
   _setupMiniBarEvents() {
@@ -1870,6 +1982,7 @@ class QuranAudioPlayer {
       });
     }
     this._syncMiniBar();
+    this._updateOfflineUI();
   }
 
   _showStatus(msg, isError) {

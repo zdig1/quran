@@ -22,7 +22,9 @@
         './context-menu.js',
         './reader.js',
         './overlays.js',
+        './settings.js',
         './tafsir-search.js',
+        './offline-audio.js',
         './audio.js',
         './stats.js'
     ];
@@ -41,7 +43,7 @@
         if ('serviceWorker' in navigator && location.protocol !== 'file:' && !window.cordova) {
             navigator.serviceWorker
                 .register('./sw.js?v=' + (window.APP_VERSION || '0'))
-                .catch(() => {});
+                .catch(() => { });
         }
     }
 
@@ -69,5 +71,5 @@
             }
         }
     });
-    
+
 })();
