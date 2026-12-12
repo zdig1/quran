@@ -450,7 +450,7 @@ class QuranApp {
     if (["light", "sepia", "night"].includes(imported.theme)) {
       this.theme = imported.theme;
       this.applyTheme();
-      this.updateAllThemeIcons();
+      AppUtils.emit("quran:themeChanged", { theme: this.theme });
     }
   }
 
@@ -497,7 +497,6 @@ class QuranApp {
     this.theme = order[(idx + 1) % order.length];
     this.applyTheme();
     this.saveToLocalStorage();
-    this.updateAllThemeIcons();
     AppUtils.emit("quran:themeChanged", { theme: this.theme });
     const labels = {
       light: "☀️ الوضع النهاري",
@@ -505,11 +504,6 @@ class QuranApp {
       night: "🌙 الوضع الليلي",
     };
     this.showToast(labels[this.theme]);
-  }
-
-  updateAllThemeIcons() {
-    const btn = document.getElementById("tafsirThemeToggle");
-    window.overlayManager?.updateThemeButtonText();
   }
 
   // ---------- Toast ----------

@@ -1128,7 +1128,7 @@ class QuranAudioPlayer {
       this.audioElement.pause();
       this.play();
     }
-    this._updateOfflineUI(true);
+    this._updateOfflineUI();
   }
 
   _reloadPreferences() {
@@ -1713,7 +1713,7 @@ class QuranAudioPlayer {
     this._updateUI();
     this._updateCurrentDisplay();
     this._updateSleepPill();
-    this._updateOfflineUI(true);
+    this._updateOfflineUI();
   }
 
   // ---------- Événements ----------

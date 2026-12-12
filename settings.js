@@ -77,7 +77,6 @@
     app.theme = value;
     app.applyTheme();
     app.saveToLocalStorage();
-    app.updateAllThemeIcons?.();
     AppUtils.emit("quran:themeChanged", { theme: value });
   }
 
@@ -106,21 +105,15 @@
       content.replaceChildren(
         section("المظهر", this._settingsThemeRow()),
         section("الصوت", this._settingsReciterRow(), this._settingsSleepRow(), this._settingsMemRow()),
-        section(
-          "البيانات",
+        section("البيانات",
           this._settingsDownloadsRow(),
           this._settingsStatsRow(),
-          navRow("💾", "تصدير نسخة احتياطية", "", () => this.exportBookmarks()),
-          navRow("📂", "استيراد نسخة احتياطية", "", () => this.importBookmarks()),
-        ),
-        section(
-          "التطبيق",
+          navRow("💾", "النسخ الاحتياطي", "", () => go("backup", () => this.showBackupDialog())),),
+        section("التطبيق",
           navRow("🔗", "شارك التطبيق", "", () => this.shareApp()),
           navRow("ℹ️", "حول التطبيق", "", () => go("about", () => this.showAbout())),
         ),
-        el("p", "settings-version", `${window.APP_NAME || ""} • v${window.APP_VERSION || "?"}`),
       );
-
       content.scrollTop = scroll;
     },
 
@@ -171,7 +164,7 @@
       const { id } = reciterInfo();
       const sum = id ? window.offlineAudio?.summary(id) : null;
       const value = sum?.verses ? `${sum.verses} آية • ${MB(sum.bytes)}` : "";
-      return navRow("📥", "التحميلات الصوتية", value, () => go("offline", () => window.offlineAudio?.openManager()));
+      return navRow("📥", "التحميلات الصوتية", value, () => window.offlineAudio?.openManager());
     },
 
     _settingsStatsRow() {
@@ -188,6 +181,5 @@
       closeBtn: "closeSettingsBtn",
       content: "settingsContent",
     };
-    document.getElementById("settingsBtn")?.addEventListener("click", () => om.showSettings());
   }
 })();

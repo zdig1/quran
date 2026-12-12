@@ -171,6 +171,11 @@
         <!-- ---------- Menu principal ---------- -->
         <div id="menuOverlay" class="menu-overlay">
             <div class="menu-content">
+                <div class="menu-header">
+                    <h2>≡ القائمة الرئيسية</h2>
+                    <button type="button" class="btn close-btn" id="closeMenuBtn">✕</button>
+                </div>
+
                 <div>
                     <div class="menu-items">
                         <button type="button" class="btn menu-item" id="surahsBtn">
@@ -273,7 +278,7 @@
             </div>
         </div>
 
-        <!-- ---------- Overlays (ids déclarés dans overlays-manager.js → _overlayConfig) ---------- -->
+        <!-- ---------- Overlays (ids déclarés dans overlays.js → _overlayConfig) ---------- -->
 
         <!-- Sourates (plein écran) -->
         <div id="surahsOverlay" class="overlay" role="dialog" aria-label="فهرس السور">
@@ -371,7 +376,7 @@
                     <h2>📥 التحميلات الصوتية</h2>
                     <button type="button" class="btn close-btn" id="closeOfflineBtn">✕</button>
                 </div>
-                <div id="offlineContent" class="overlay-body offline-body"></div>
+                <div id="offlineContent" class="overlay-body"></div>
             </div>
         </div>
 

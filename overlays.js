@@ -184,19 +184,19 @@ class OverlayManager {
     this.elements = {
       menuOverlay: document.getElementById("menuOverlay"),
       menuBtn: document.getElementById("menuBtn"),
+      closeMenuBtn: document.getElementById("closeMenuBtn"),
       surahsBtn: document.getElementById("surahsBtn"),
       juzHizbBtn: document.getElementById("juzHizbBtn"),
-      bookmarksBtn: document.getElementById("bookmarksBtn"),
       goToBtn: document.getElementById("goToBtn"),
+      bookmarksBtn: document.getElementById("bookmarksBtn"),
+      statsBtn: document.getElementById("statsBtn"),
       audioBtn: document.getElementById("audioBtn"),
       memorizeBtn: document.getElementById("memorizeBtn"),
       searchBtn: document.getElementById("searchBtn"),
       tafsirBtn: document.getElementById("tafsirBtn"),
       tajweedBtn: document.getElementById("tajweedBtn"),
       khatmBtn: document.getElementById("khatmBtn"),
-      statsBtn: document.getElementById("statsBtn"),
-      themeBtn: document.getElementById("themeBtn"),
-      aboutBtn: document.getElementById("aboutBtn"),
+      settingsBtn: document.getElementById("settingsBtn"),
     };
   }
 
@@ -224,11 +224,12 @@ class OverlayManager {
   }
 
   setupEventListeners() {
-    const { menuOverlay, menuBtn } = this.elements;
+    const { menuOverlay, menuBtn, closeMenuBtn } = this.elements;
     this._on(menuOverlay, "click", (e) => {
       if (e.target === menuOverlay) this.closeMenu();
     });
     this._on(menuBtn, "click", () => this.showMenu());
+    this._on(closeMenuBtn, "click", () => this.closeMenu());
     this.setupMenuButtons();
     this._on(document, "keydown", (e) => {
       if (e.key === "Escape") window.quranApp?.handleBack?.();
@@ -239,17 +240,16 @@ class OverlayManager {
     const e = this.elements;
     this._on(e.surahsBtn, "click", () => this.showSurahs());
     this._on(e.juzHizbBtn, "click", () => this.showJuzHizb());
-    this._on(e.bookmarksBtn, "click", () => this.showBookmarks());
     this._on(e.goToBtn, "click", () => this.showPageInputDialog());
+    this._on(e.bookmarksBtn, "click", () => this.showBookmarks());
+    this._on(e.statsBtn, "click", () => window.statsManager?.showOverlay());
     this._on(e.audioBtn, "click", () => window.quranAudioPlayer?.showOverlay());
     this._on(e.memorizeBtn, "click", () => { this.closeMenu(); window.quranAudioPlayer?.openMemorize(); });
     this._on(e.searchBtn, "click", () => window.tafsirManager?.showSearchOverlay());
     this._on(e.tafsirBtn, "click", () => window.tafsirManager?.showTafsirOverlay());
     this._on(e.tajweedBtn, "click", () => this.showTajweed());
     this._on(e.khatmBtn, "click", () => this.showKhatm());
-    this._on(e.statsBtn, "click", () => window.statsManager?.showOverlay());
-    this._on(e.themeBtn, "click", () => { this.closeMenu(); setTimeout(() => window.quranApp?.toggleTheme(), 50); });
-    this._on(e.aboutBtn, "click", () => this.showAbout());
+    this._on(e.settingsBtn, "click", () => this.showSettings?.());
   }
 
   setupOverlayEventListeners(name) {
@@ -265,7 +265,6 @@ class OverlayManager {
 
   showMenu() {
     this.toggleMenuOverlay(true);
-    this.updateThemeButtonText();
   }
 
   toggleMenuOverlay(show) {
@@ -1282,17 +1281,6 @@ class OverlayManager {
       GDZ 🍉
     </p>
   </div>`;
-
-    document.getElementById("shareAppBtn")?.addEventListener("click", () => this.shareApp());
-    document.getElementById("aboutBackupBtn")?.addEventListener("click", () => {
-      this.closeOverlay("about");
-      this.showBackupDialog();
-    });
-
-    document.getElementById("aboutOfflineBtn")?.addEventListener("click", () => {
-      this.closeOverlay("about");
-      window.offlineAudio?.openManager();
-    });
   }
 
   showBackupDialog() {
@@ -1353,17 +1341,6 @@ class OverlayManager {
   }
 
   // ---------- 13. Gestion générale des overlays ----------
-
-  updateThemeButtonText() {
-    const textSpan = this.elements.themeBtn?.querySelector(".menu-text");
-    if (!textSpan) return;
-    const next = {
-      light: "الوضع البنّي",
-      sepia: "الوضع الليلي",
-      night: "الوضع النهاري",
-    };
-    textSpan.textContent = next[window.quranApp?.theme || "light"] || next.light;
-  }
 
   showOverlay(name) {
     if (this.currentOverlay && this.currentOverlay !== name) this.closeOverlay(this.currentOverlay);
