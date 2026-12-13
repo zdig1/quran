@@ -8,14 +8,6 @@
 (function () {
   "use strict";
 
-  // ---------- Configuration ----------
-
-  const THEMES = [
-    { value: "light", label: "☀️ نهاري" },
-    { value: "sepia", label: "📜 بنّي" },
-    { value: "night", label: "🌙 ليلي" },
-  ];
-
   // ---------- Helpers d'interface ----------
 
   const el = (tag, cls, text) => AppUtils.el(tag, cls ?? "", text ?? null);
@@ -42,29 +34,8 @@
   }
 
   const toast = (msg) => window.quranApp?.showToast?.(msg);
-  const MB = (bytes) => `${(bytes / 1048576).toFixed(1)} MB`;
 
-  // ---------- Retour automatique aux réglages ----------
-  // Quand un écran plein format ouvert depuis les réglages est fermé,
-  // on revient aux réglages (comme pour les sélecteurs).
-
-  let returnTo = null;
-
-  function go(overlayName, open) {
-    returnTo = overlayName;
-    open();
-  }
-
-  window.addEventListener(APP_EVENTS.overlayClosed, (e) => {
-    if (!returnTo || e.detail?.overlay !== returnTo) return;
-    returnTo = null;
-    // Si un autre écran vient de s'ouvrir à la place, on ne revient pas
-    setTimeout(() => {
-      if (!window.overlayManager.currentOverlay) window.overlayManager.showSettings();
-    }, 0);
-  });
-
-  window.addEventListener("quran:audioPrefsChanged", () => {
+  window.addEventListener(APP_EVENTS.audioPrefsChanged, () => {
     const om = window.overlayManager;
     if (om?.currentOverlay === "settings") om.renderSettings();
   });
@@ -77,7 +48,7 @@
     app.theme = value;
     app.applyTheme();
     app.saveToLocalStorage();
-    AppUtils.emit("quran:themeChanged", { theme: value });
+    AppUtils.emit(APP_EVENTS.themeChanged, { theme: value });
   }
 
   function reciterInfo() {
@@ -104,15 +75,17 @@
 
       content.replaceChildren(
         section("المظهر", this._settingsThemeRow()),
-        section("الصوت", this._settingsReciterRow(), this._settingsSleepRow(), this._settingsMemRow()),
+        section("الصوت",
+          this._settingsReciterRow(),
+          this._settingsSleepRow(),
+          this._settingsMemRow(),
+          this._settingsDownloadsRow()),
         section("البيانات",
-          this._settingsDownloadsRow(),
           this._settingsStatsRow(),
-          navRow("💾", "النسخ الاحتياطي", "", () => go("backup", () => this.showBackupDialog())),),
+          navRow("💾", "النسخ الاحتياطي", "", () => this.showBackupDialog()),),
         section("التطبيق",
           navRow("🔗", "شارك التطبيق", "", () => this.shareApp()),
-          navRow("ℹ️", "حول التطبيق", "", () => go("about", () => this.showAbout())),
-        ),
+          navRow("ℹ️", "حول التطبيق", "", () => this.showAbout()),),
       );
       content.scrollTop = scroll;
     },
@@ -121,9 +94,10 @@
 
     _settingsThemeRow() {
       const app = window.quranApp;
-      const current = THEMES.find((t) => t.value === app?.theme) || THEMES[0];
+      const themes = APP_CFG.THEMES;
+      const current = themes.find((t) => t.value === app?.theme) || themes[0];
       return navRow("🎨", "الوضع", current.label, () => {
-        window.Picker?.open("🎨 المظهر", THEMES, app?.theme, (value) => {
+        window.Picker?.open("🎨 المظهر", themes, app?.theme, (value) => {
           setTheme(value);
           this.renderSettings();
         });
@@ -163,7 +137,7 @@
     _settingsDownloadsRow() {
       const { id } = reciterInfo();
       const sum = id ? window.offlineAudio?.summary(id) : null;
-      const value = sum?.verses ? `${sum.verses} آية • ${MB(sum.bytes)}` : "";
+      const value = sum?.verses ? `${sum.verses} آية • ${AppUtils.formatBytes(sum.bytes)}` : "";
       return navRow("📥", "التحميلات الصوتية", value, () => window.offlineAudio?.openManager());
     },
 

@@ -1,5 +1,5 @@
 // ============================================================
-//  FICHIER : offline-audio.js
+//  FICHIER : audio-offline.js
 //  Rôle : écoute hors ligne — stockage des versets (IndexedDB),
 //         téléchargement (sourate / plage), nettoyage automatique
 //         et écran de gestion des téléchargements.
@@ -11,19 +11,17 @@
 
   // ---------- Configuration ----------
 
-  const DB_NAME = "hafs-audio";
+  const DB_NAME = "audio-db";
   const DB_VERSION = 2;
-  const BASE_URL = "https://everyayah.com/data/";
+  const EVERYAYAH_BASE = APP_CFG.EVERYAYAH_BASE;
   const AUTO_TTL_MS = 15 * 24 * 60 * 60 * 1000; // téléchargements auto : 15 jours sans écoute
   const TOUCH_MS = 12 * 60 * 60 * 1000; // rafraîchit la date d'usage au plus toutes les 12 h
   const PARALLEL = 3;
   const RETRIES = 3;
-
   const MODE_AUTO = 0;
   const MODE_MANUAL = 1;
 
-  const pad3 = (n) => String(n).padStart(3, "0");
-  const keyOf = (rec, s, a) => `${rec}/${pad3(s)}${pad3(a)}`;
+  const keyOf = (rec, s, a) => `${rec}/${AppUtils.pad3(s)}${AppUtils.pad3(a)}`;
 
   function parseKey(key) {
     const i = key.lastIndexOf("/");
@@ -122,13 +120,13 @@
       try {
         const blob = await this._run(["ayat"], "readonly", (tx) => tx.objectStore("ayat").get(key));
         if (!blob) {
-          this.idx.delete(key);
+          this._removeKeys([key]);
           return null;
         }
         const now = Date.now();
         if (now - info.u > TOUCH_MS) {
           info.u = now;
-          this._run(["verses"], "readwrite", (tx) => tx.objectStore("verses").put(info, key)).catch(() => {});
+          this._run(["verses"], "readwrite", (tx) => tx.objectStore("verses").put(info, key)).catch(() => { });
         }
         return URL.createObjectURL(blob);
       } catch {
@@ -169,7 +167,7 @@
       if (this.job) {
         if (wanted === MODE_MANUAL && this.job.mode === MODE_AUTO) {
           this.cancel();
-          await this.job.promise.catch(() => {});
+          await this.job.promise.catch(() => { });
         } else {
           return "busy";
         }
@@ -191,7 +189,7 @@
 
       const ctrl = new AbortController();
       const single = list.length && list.every((v) => v.s === list[0].s) ? list[0].s : null;
-      const job = { ctrl, mode: wanted, rec, surah: single, done: 0, total: todo.length, promise: null };
+      const job = { ctrl, mode: wanted, rec, surah: single, done: list.length - todo.length, total: list.length, promise: null }; // compté sur le total demandé
       this.job = job;
       emit("offlineaudio:progress");
       job.promise = this._work(job, todo, onProgress);
@@ -215,7 +213,7 @@
     }
 
     async _work(job, todo, onProgress) {
-      navigator.storage?.persist?.().catch?.(() => {});
+      navigator.storage?.persist?.().catch?.(() => { });
       let next = 0;
       let failed = false;
       const { ctrl, rec } = job;
@@ -228,7 +226,7 @@
           let blob = null;
           for (let t = 0; t < RETRIES && !blob; t++) {
             try {
-              const r = await fetch(`${BASE_URL}${rec}/${pad3(v.s)}${pad3(v.a)}.mp3`, { signal: ctrl.signal });
+              const r = await fetch(`${EVERYAYAH_BASE}${keyOf(rec, v.s, v.a)}.mp3`, { signal: ctrl.signal });
               if (!r.ok) throw new Error(String(r.status));
               blob = await r.blob();
               if (!blob.size) blob = null;
@@ -350,8 +348,6 @@
   //  2. ÉCRAN DE GESTION (overlay « offline »)
   // ============================================================
 
-  const mb = (bytes) =>
-    bytes >= 1073741824 ? `${(bytes / 1073741824).toFixed(1)} GB` : `${(bytes / 1048576).toFixed(1)} MB`;
   const ltr = (text) => `<bdi dir="ltr">${text}</bdi>`; // un nombre ou une taille isolés
   // Fraction « téléchargés / total » : se lit de droite à gauche en arabe (131 / 286 → 131 en premier)
   const frac = (a, b) => `<bdi dir="rtl">${a} / ${b}</bdi>`;
@@ -370,19 +366,13 @@
       this.store = store;
       this.root = null;
       this.overlayEl = null;
-      this.returnTo = null; // overlay d'où l'on vient (audio, mémorisation, réglages…)
       window.addEventListener("offlineaudio:change", () => this._renderIfOpen());
       window.addEventListener("offlineaudio:progress", () => this._updateJob());
-      if (typeof APP_EVENTS !== "undefined") {
-        window.addEventListener(APP_EVENTS.overlayClosed, (e) => this._onOverlayClosed(e.detail?.overlay));
-      }
     }
 
     open() {
       const om = window.overlayManager;
       if (!om) return;
-      const from = om.currentOverlay;
-      this.returnTo = from && from !== "offline" ? from : null;
       om.closeMenu?.();
       const overlay = om.lazyLoadOverlay("offline");
       if (!overlay?.content) return;
@@ -390,20 +380,6 @@
       this.overlayEl = overlay.element;
       this._render();
       om.showOverlay("offline");
-    }
-
-    // Fermeture de l'écran : on revient à l'écran d'origine
-    _onOverlayClosed(name) {
-      if (name !== "offline" || !this.returnTo) return;
-      const target = this.returnTo;
-      this.returnTo = null;
-      setTimeout(() => {
-        const om = window.overlayManager;
-        if (!om || om.currentOverlay) return; // un autre écran s'est ouvert entre-temps
-        if (target === "audio") window.quranAudioPlayer?.showOverlay();
-        else if (target === "settings") om.showSettings();
-        else om.showOverlay(target);
-      }, 0);
     }
 
     _isOpen() {
@@ -425,7 +401,7 @@
     async _storageLine() {
       try {
         const { usage, quota } = await navigator.storage.estimate();
-        return `💾 المستخدم من التطبيق: ${ltr(mb(usage))} من ${ltr(mb(quota))}`;
+        return `💾 المستخدم من التطبيق: ${ltr(AppUtils.formatBytes(usage))} من ${ltr(AppUtils.formatBytes(quota))}`;
       } catch {
         return "";
       }
@@ -441,8 +417,8 @@
         <div class="offline-row">
           <div class="offline-row-main">
             <span class="offline-row-name">${r.s}. ${info?.name || `سورة ${r.s}`}</span>
-            <span class="offline-row-meta">${frac(r.count, total || "?")} آية • ${ltr(mb(r.bytes))}</span>
-          </div>
+<span class="offline-row-meta">${frac(r.count, total || "?")} آية • ${ltr(AppUtils.formatBytes(r.bytes))}</span>
+</div>
           <span class="offline-tag${tag === "يدوي" ? "" : " auto"}">${tag}</span>
           ${resumable ? `<span class="offline-row-progress" data-rec="${rec}" data-surah="${r.s}" hidden></span><button type="button" class="offline-resume" data-act="download" data-rec="${rec}" data-surah="${r.s}" aria-label="استئناف">⬇️</button>` : ""}
           <button type="button" class="offline-del" data-act="del-surah" data-rec="${rec}" data-surah="${r.s}" aria-label="حذف">🗑️</button>
@@ -493,7 +469,7 @@
           <details class="offline-reciter-block"${r.rec === active ? " open" : ""}>
             <summary class="offline-reciter-head">
               <span class="offline-reciter-name">${reciterName(r.rec)}${r.rec === active ? ' <span class="offline-tag">الحالي</span>' : ""}</span>
-              <span class="offline-row-meta">${ltr(String(r.verses))} آية • ${ltr(mb(r.bytes))}</span>
+              <span class="offline-row-meta">${ltr(String(r.verses))} آية • ${ltr(AppUtils.formatBytes(r.bytes))}</span>            
               <button type="button" class="offline-del" data-act="del-rec" data-rec="${r.rec}" aria-label="حذف كل تحميلات هذا القارئ">🗑️</button>
             </summary>
             <div class="offline-list">${sum.surahs.map((row) => this._surahRow(r.rec, row)).join("")}</div>
@@ -505,7 +481,7 @@
       this.root.innerHTML = `
         <div class="offline-wrap">
           <div class="offline-summary">
-            <div class="offline-usage">📦 ${ltr(String(totalVerses))} آية • ${ltr(mb(totalBytes))}</div>
+<div class="offline-usage">📦 ${ltr(String(totalVerses))} آية • ${ltr(AppUtils.formatBytes(totalBytes))}</div>
             <div class="offline-free" id="offlineStorage"></div>
           </div>
 
@@ -560,9 +536,7 @@
           const total = window.quranCalculator?.getSurah?.(surah)?.verses_count;
           if (!total) return;
           const res = await st.download(rec, st.surahList(surah, total), "manual");
-          if (res === "ok") toast("✅ تم التحميل");
-          else if (res === "fail") toast("⚠️ تعذر إكمال التحميل، أعد المحاولة");
-          else if (res === "busy") toast("⏳ تحميل آخر قيد التنفيذ");
+          manager.toastResult(res, { busy: true });
         }
       });
     }
@@ -595,9 +569,18 @@
       el.innerHTML = `
         <div class="offline-job-text">⏳ ${job.mode === MODE_AUTO ? "تحميل تلقائي" : "تحميل"}: ${frac(job.done, job.total)}</div>
         <div class="offline-bar"><span style="width:${pct}%"></span></div>
-        <button type="button" class="offline-btn" id="offlineCancel">إلغاء</button>`;
+        <button type="button" class="offline-btn" id="offlineCancel">⏸ تعليق</button>`;
       el.querySelector("#offlineCancel")?.addEventListener("click", () => this.store.cancel());
     }
+
+    toastResult(res, { busy = false } = {}) {
+      const toast = window.quranApp?.showToast;
+      if (!toast) return;
+      if (res === "ok") toast("✅ تم التحميل");
+      else if (res === "fail") toast("⚠️ تعذر إكمال التحميل، أعد المحاولة");
+      else if (res === "busy" && busy) toast("⏳ تحميل آخر قيد التنفيذ");
+    }
+
   }
 
   // ---------- Démarrage ----------
@@ -619,6 +602,7 @@
       return store.job;
     },
     openManager: () => manager.open(),
+    toastResult: (res, opts) => manager.toastResult(res, opts),
     _store: store, // pour les tests
   };
 })();

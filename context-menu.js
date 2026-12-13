@@ -1,5 +1,5 @@
 // ============================================================
-//  FICHIER : aya-context-menu.js
+//  FICHIER : context-menu.js
 //  Rôle : menu contextuel sur appui long d'un verset (hit-test
 //         livre/défilement, lecture, partage, ouverture du tafsir)
 // ============================================================
@@ -246,7 +246,6 @@ class AyaContextMenu {
 
     menu.style.left = `${left}px`;
     menu.style.top = `${top}px`;
-    AppUtils.emit("quran:ayaContextMenuOpened", { s: hit.s, a: hit.a });
   }
 
   hide() {

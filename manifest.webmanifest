@@ -28,13 +28,25 @@
       "src": "./media/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./media/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "./media/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./media/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "screenshots": [
@@ -53,8 +65,7 @@
       "id": "com.gdz.quranreader"
     }
   ],
-  "prefer_related_applications": true,
-  "iarc_rating_id": "everyone",
+  "prefer_related_applications": false,
   "launch_handler": {
     "client_mode": [
       "navigate-existing",

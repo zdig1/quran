@@ -30,6 +30,8 @@ class OverlayManager {
     this.elements = {};
     this.overlays = {};
     this.currentOverlay = null;
+    this._stack = []; // écrans ouverts, du plus ancien au plus récent
+    this._closeDialog = null; // ferme la boîte de dialogue ouverte (Retour / Échap)
 
     // --- Overlay des Sourates / Juz ---
     this.surahsInfo = null;
@@ -49,6 +51,14 @@ class OverlayManager {
     // --- Overlay Sauvegarde ---
     this._backupBound = false;
   }
+
+  // Écrans « enfants » : ils s'empilent sur leur parent au lieu de le remplacer
+  _parents = {
+    surahInfo: ["surahs"],
+    backup: ["settings"],
+    about: ["settings"],
+    offline: ["audio", "memorize", "settings"],
+  };
 
   _overlayConfig = {
     surahs: {
@@ -625,15 +635,25 @@ class OverlayManager {
 
       const cleanup = (result) => {
         backdrop.remove();
+        if (this._closeDialog === close) this._closeDialog = null;
         AppUtils.emit(APP_EVENTS.overlayClosed);
         resolve(result);
       };
+      const close = () => cleanup(null);
+      this._closeDialog = close;
 
       backdrop.addEventListener("click", (e) => {
         if (e.target === backdrop) cleanup(null);
       });
       bindButtons(dialog, cleanup);
     });
+  }
+
+  // Retour / Échap : ferme la boîte de dialogue ouverte. Retourne true s'il y en avait une.
+  closeDialog() {
+    if (!this._closeDialog) return false;
+    this._closeDialog();
+    return true;
   }
 
   showConfirm(message) {
@@ -977,18 +997,19 @@ class OverlayManager {
     input.addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) {
-        input.remove();
-        return;
+        input.remove(); return;
       }
-
+      if (file.size > 2 * 1024 * 1024) {
+        window.quranApp?.showToast("❌ الملف كبير جدًا");
+        input.remove(); return;
+      }
       const reader = new FileReader();
       reader.onload = async (ev) => {
         try {
           const json = ev.target.result;
           const choice = await this.showImportChoice();
           if (!choice) {
-            input.remove();
-            return;
+            input.remove(); return;
           }
 
           const success = window.quranApp.importUserData(json, choice === "merge");
@@ -1343,9 +1364,13 @@ class OverlayManager {
   // ---------- 13. Gestion générale des overlays ----------
 
   showOverlay(name) {
-    if (this.currentOverlay && this.currentOverlay !== name) this.closeOverlay(this.currentOverlay);
     const overlay = this.overlays[name];
     if (!overlay?.element) return;
+    const stack = (this._parents[name] || []).includes(this.currentOverlay);
+    if (!stack) [...this._stack].reverse().forEach((n) => n !== name && this.closeOverlay(n));
+    this._stack = this._stack.filter((n) => n !== name);
+    this._stack.push(name);
+    overlay.element.style.zIndex = String(9999 + this._stack.length);
     overlay.element.classList.add("show");
     document.body.style.overflow = "hidden";
     this.currentOverlay = name;
@@ -1356,11 +1381,13 @@ class OverlayManager {
     const overlay = this.overlays[name];
     if (!overlay?.element) return;
     overlay.element.classList.remove("show");
+    overlay.element.style.zIndex = "";
+    this._stack = this._stack.filter((n) => n !== name);
 
     if (name === "audio" && !window.quranAudioPlayer?.isStopped) window.quranAudioPlayer?._showMiniBar();
     if (name === "surahInfo") this._removeSurahInfoKeyboard();
 
-    if (this.currentOverlay === name) this.currentOverlay = null;
+    if (this.currentOverlay === name) this.currentOverlay = this._stack.at(-1) ?? null;
     if (!this.currentOverlay) document.body.style.overflow = "";
 
     if (name === "tafsir" && this._tafsirSavedPage && window.quranReader?.goToPage) {

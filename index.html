@@ -3,6 +3,19 @@
 
 <head>
     <meta charset="UTF-8">
+
+    <!-- ---------- Sécurité (CSP) ---------- -->
+    <meta http-equiv="Content-Security-Policy" content="
+        default-src 'self';
+        script-src 'self';
+        style-src 'self' 'unsafe-inline';
+        img-src 'self' data:;
+        connect-src 'self' https://quran-58c7cd.gitlab.io https://everyayah.com;
+        media-src 'self' blob: https://everyayah.com;
+        object-src 'none';
+        base-uri 'self';
+        form-action 'none';">
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>القرآن الكريم</title>
     <meta name="description"
@@ -101,18 +114,6 @@
     <meta name="apple-mobile-web-app-title" content="القرآن">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="format-detection" content="telephone=no">
-
-    <!-- ---------- Sécurité (CSP) ---------- -->
-    <meta http-equiv="Content-Security-Policy" content="
-        default-src 'self';
-        script-src 'self' 'unsafe-inline';
-        style-src 'self' 'unsafe-inline';
-        img-src 'self' data:;
-        connect-src 'self' https://quran-58c7cd.gitlab.io https://everyayah.com;
-        media-src 'self' blob: https://everyayah.com;
-        object-src 'none';
-        base-uri 'self';
-        form-action 'none';">
 </head>
 
 <body>
@@ -160,7 +161,7 @@
             </div>
             <div class="footer-item">
                 <span class="footer-surah">
-                    <span id="sajdaIcon" class="sajda-icon hidden">۩ </span> حـ<span id="hizbNumber">1</span>
+                    <span id="sajdaIcon" class="hidden">۩ </span> حـ<span id="hizbNumber">1</span>
                 </span>
             </div>
         </footer>
@@ -177,7 +178,7 @@
                 </div>
 
                 <div>
-                    <div class="menu-items">
+                    <div>
                         <button type="button" class="btn menu-item" id="surahsBtn">
                             <svg class="menu-icon-svg" viewBox="0 0 24 24">
                                 <path
@@ -360,7 +361,7 @@
 
         <!-- Répétition et mémorisation -->
         <div id="memorizeOverlay" class="overlay" role="dialog" aria-label="تكرار وحفظ">
-            <div class="overlay-content fullscreen">
+            <div class="overlay-content">
                 <div class="overlay-header">
                     <h2>🧠 التكرار والحفظ</h2>
                     <button type="button" class="btn close-btn" id="closeMemorizeBtn">✕</button>

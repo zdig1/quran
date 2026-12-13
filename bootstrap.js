@@ -24,7 +24,7 @@
         './overlays.js',
         './settings.js',
         './tafsir-search.js',
-        './offline-audio.js',
+        './audio-offline.js',
         './audio.js',
         './stats.js'
     ];
@@ -71,5 +71,4 @@
             }
         }
     });
-
 })();

@@ -1060,14 +1060,10 @@ class TafsirSearchManager {
     // ─── Bouton thème ───
     this._updateThemeToggleBtn($("tafsirThemeToggle"));
     on("tafsirThemeToggle", () => window.quranApp?.toggleTheme());
-    window.addEventListener("quran:themeChanged", () => {
-      if (!window.__tafsirThemeBound) {
-        window.__tafsirThemeBound = true;
-        window.addEventListener("quran:themeChanged", () => {
-          this._updateThemeToggleBtn(document.getElementById("tafsirThemeToggle"));
-        });
-      }
-    });
+    if (!window.__tafsirThemeBound) {
+      window.__tafsirThemeBound = true; window.addEventListener("quran:themeChanged",
+        () => this._updateThemeToggleBtn(document.getElementById("tafsirThemeToggle")));
+    }
 
     // ─── Bouton masquage tafsir (avec préservation du scroll) ───
     on("tafsirMaskToggle", () => {

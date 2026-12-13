@@ -1,6 +1,6 @@
 // ============================================================
 //  FICHIER : sw.js
-//  Rôle : service worker (version web uniquement) — pré-cache des
+//  Rôle : service worker (version web uniquement) — pré-cache
 // ============================================================
 
 // ---------- Configuration ----------
@@ -23,7 +23,7 @@ const CORE_ASSETS = [
   './reader.js',
   './overlays.js',
   './tafsir-search.js',
-  './offline-audio.js',
+  './audio-offline.js',
   './audio.js',
   './stats.js',
   './bootstrap.js',
@@ -119,7 +119,7 @@ async function handleFetch(request) {
 
     if (response && response.status === 200) {
       const cache = await caches.open(CACHE_NAME);
-      cache.put(request, response.clone());
+      cache.put(request, response.clone()).catch(() => { });
     }
     return response;
   } catch {

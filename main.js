@@ -64,7 +64,6 @@ class QuranApp {
       AppUtils.emit((window.APP_ID || "quranreader") + ":appReady");
     } catch (err) {
       this.showToast("❌ خطأ في تحميل التطبيق");
-      AppUtils.emit("quran:appError", { error: err.message });
     } finally {
       this.isInitializing = false;
     }
@@ -113,7 +112,8 @@ class QuranApp {
     this.lastPage = AppUtils.isValidPage(page) ? page : 1;
 
     const saved = AppStore.get(STORAGE_KEYS.theme);
-    this.theme = ["light", "sepia", "night"].includes(saved) ? saved : "light";
+    const validThemes = APP_CFG.THEMES.map((t) => t.value);
+    this.theme = validThemes.includes(saved) ? saved : validThemes[0];
 
     const pinned = AppStore.getJSON(STORAGE_KEYS.pinned, []);
     this.pinnedSurahs = this._normalizePinnedSurahs(pinned);
@@ -127,7 +127,7 @@ class QuranApp {
     AppStore.set(STORAGE_KEYS.theme, this.theme);
     AppStore.setJSON(STORAGE_KEYS.pinned, this.pinnedSurahs);
     const mode = window.quranReader?.readingMode;
-    if (mode) AppStore.set("quran_readingMode", mode);
+    if (mode) AppStore.set(STORAGE_KEYS.readingMode, mode);
   }
 
   _saveCurrentState() {
@@ -372,6 +372,7 @@ class QuranApp {
       if (!imported || (!hasBookmarks && !imported.stats)) throw new Error("Format inconnu");
 
       if (hasBookmarks) {
+        if (imported.bookmarks.length > 2000) throw new Error("Trop de signets");
         const allValid = imported.bookmarks.every(
           (b) => b && typeof b === "object" && AppUtils.isValidPage(Number(b.page)),
         );
@@ -395,7 +396,10 @@ class QuranApp {
   }
 
   _importBookmarksAndPins(imported, merge) {
-    const incoming = imported.bookmarks.slice(0, 2000).map((b, i) => this._normalizeBookmark(b, i));
+    const incoming = imported.bookmarks
+      .slice(0, 2000)
+      .map((b, i) => this._normalizeBookmark(b, i))
+      .filter((b, i, arr) => arr.findIndex((x) => x.id === b.id) === i);
     const pins = Array.isArray(imported.pinnedSurahs) ? imported.pinnedSurahs : null;
 
     if (merge) {
@@ -432,6 +436,7 @@ class QuranApp {
 
     if (activeReciters && typeof activeReciters === "object") {
       Object.entries(activeReciters).forEach(([riwaya, reciterId]) => {
+        if (!this._riwayas().includes(riwaya)) return;
         const reciters = window.RIWAYAT_CONFIG?.[riwaya]?.reciters;
         if (!reciters || typeof reciterId !== "string" || !reciterId) return;
         if (reciters.some((r) => r.id === reciterId)) {
@@ -447,10 +452,10 @@ class QuranApp {
       this.lastPage = page;
       window.quranReader?.goToPage?.(page);
     }
-    if (["light", "sepia", "night"].includes(imported.theme)) {
+    if (APP_CFG.THEMES.some((t) => t.value === imported.theme)) {
       this.theme = imported.theme;
       this.applyTheme();
-      AppUtils.emit("quran:themeChanged", { theme: this.theme });
+      AppUtils.emit(APP_EVENTS.themeChanged, { theme: this.theme });
     }
   }
 
@@ -486,24 +491,20 @@ class QuranApp {
     if (this.theme === "night") document.body.classList.add("night-mode");
     else if (this.theme === "sepia") document.body.classList.add("sepia-mode");
 
-    const colors = { light: "#1a5e25", sepia: "#6b4a22", night: "#1a1a1a" };
+    const themeCfg = APP_CFG.THEMES.find((t) => t.value === this.theme) || APP_CFG.THEMES[0];
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", colors[this.theme] || colors.light);
+    if (meta && themeCfg?.color) meta.setAttribute("content", themeCfg.color);
   }
 
   toggleTheme() {
-    const order = ["light", "sepia", "night"];
+    const order = APP_CFG.THEMES.map((t) => t.value);
     const idx = order.indexOf(this.theme);
     this.theme = order[(idx + 1) % order.length];
     this.applyTheme();
     this.saveToLocalStorage();
-    AppUtils.emit("quran:themeChanged", { theme: this.theme });
-    const labels = {
-      light: "☀️ الوضع النهاري",
-      sepia: "📜 الوضع البنّي",
-      night: "🌙 الوضع الليلي",
-    };
-    this.showToast(labels[this.theme]);
+    AppUtils.emit(APP_EVENTS.themeChanged, { theme: this.theme });
+    const themeCfg = APP_CFG.THEMES.find((t) => t.value === this.theme);
+    if (themeCfg?.toast) this.showToast(themeCfg.toast);
   }
 
   // ---------- Toast ----------
@@ -632,6 +633,7 @@ class QuranApp {
 
   handleBack() {
     const om = window.overlayManager;
+    if (om?.closeDialog?.()) return;
     if (window.Picker?.close()) return;
     if (om?.currentOverlay) {
       om.closeCurrentOverlay();

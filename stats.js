@@ -6,7 +6,7 @@
 
 class StatsManager {
   constructor() {
-    this.storageKey = `quran_stats_${window.APP_ID}`;
+    this.storageKey = `${STORAGE_KEYS.statsPrefix}${window.APP_ID}`;
     this.undoKey = `${this.storageKey}_undo`;
     this.TOTAL = 604;
     this.HISTORY_DAYS = 400;
@@ -213,7 +213,6 @@ class StatsManager {
     });
     this._trimHistory(this.data.pages);
     this.save();
-    window.dispatchEvent(new CustomEvent("quran:statsUpdated"));
   }
 
   _streaks() {

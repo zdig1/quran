@@ -14,6 +14,12 @@ window.ACTIVE_RIWAYA = ["hafs", "warsh", "qaloon"].includes(window.APP_ID) ? win
 const APP_CFG = Object.freeze({
   TOTAL_PAGES: 604,
   TOTAL_SURAHS: 114,
+  EVERYAYAH_BASE: "https://everyayah.com/data/",
+  THEMES: Object.freeze([
+    Object.freeze({ value: "light", label: "☀️ نهاري", toast: "☀️ الوضع النهاري", color: "#1a5e25" }),
+    Object.freeze({ value: "sepia", label: "📜 بنّي", toast: "📜 الوضع البنّي", color: "#6b4a22" }),
+    Object.freeze({ value: "night", label: "🌙 ليلي", toast: "🌙 الوضع الليلي", color: "#1a1a1a" }),
+  ]),
 });
 
 const STORAGE_KEYS = Object.freeze({
@@ -22,6 +28,8 @@ const STORAGE_KEYS = Object.freeze({
   lastPage: "quran_lastPage",
   theme: "quran_theme",
   pinned: "quran_pinnedSurahs",
+  readingMode: "quran_readingMode",
+  statsPrefix: "quran_stats_",
 });
 
 const APP_EVENTS = Object.freeze({
@@ -34,6 +42,8 @@ const APP_EVENTS = Object.freeze({
   menuToggle: "quran:menuToggle",
   overlayOpened: "quran:overlayOpened",
   overlayClosed: "quran:overlayClosed",
+  themeChanged: "quran:themeChanged",
+  audioPrefsChanged: "quran:audioPrefsChanged",
 });
 
 const APP_TEXTS = Object.freeze({
@@ -138,7 +148,7 @@ const AppUtils = {
   },
 
   onSwipe(element, { onSwipeLeft, onSwipeRight, threshold = 50, cooldown = 300 } = {}) {
-    if (!element) return () => {};
+    if (!element) return () => { };
     let startX = 0;
     let startY = 0;
     let lastSwipeTime = 0;
@@ -190,6 +200,12 @@ const AppUtils = {
         toast.style.display = "none";
       }, AppUtils.cssMs("--t-base", 300));
     }, duration);
+  },
+
+  formatBytes(bytes) {
+    const n = Number(bytes);
+    if (!Number.isFinite(n) || n <= 0) return "0 MB";
+    return n >= 1073741824 ? `${(n / 1073741824).toFixed(1)} GB` : `${(n / 1048576).toFixed(1)} MB`;
   },
 };
 
@@ -529,12 +545,12 @@ window.Picker = (() => {
           },
           pin: pinBtn
             ? {
-                active: pinBtn.classList.contains("pinned"),
-                onToggle: () => {
-                  pinBtn.click();
-                  rerender(true);
-                },
-              }
+              active: pinBtn.classList.contains("pinned"),
+              onToggle: () => {
+                pinBtn.click();
+                rerender(true);
+              },
+            }
             : null,
         });
       });

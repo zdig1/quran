@@ -1102,6 +1102,7 @@ class QuranReader {
       this._dialogOpen = true;
     });
 
+    if (window.overlayManager?.currentOverlay) return;
     this._on(window, APP_EVENTS.overlayClosed, () => {
       this.enableTapDetection(true);
       this._dialogOpen = false;

@@ -4,9 +4,7 @@
 //         mini-barre, notification Cordova, minuterie, mémorisation
 // ============================================================
 
-const EVERYAYAH_BASE = "https://everyayah.com/data/";
 const SPINNER_HTML = '<span class="spinner small"></span>';
-
 const SVG = Object.freeze({
   play: `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><polygon points="8 6 18 12 8 18"/></svg>`,
   repeat: `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="m3.512 6.19 1.492-1.492-1.297-1.297L0 7.107l3.707 3.707 1.297-1.297-1.492-1.492h17.356V12h1.835V6.19Zm16.781 6.996-1.297 1.297 1.492 1.492H3.132V12H1.297v5.81h19.191l-1.492 1.492 1.297 1.297L24 16.893Z"/></svg>`,
@@ -819,7 +817,7 @@ class QuranAudioPlayer {
   // ---------- Minuterie (إيقاف تلقائي) ----------
 
   setSleepTimer(value) {
-    setTimeout(() => AppUtils.emit("quran:audioPrefsChanged"), 0);
+    setTimeout(() => AppUtils.emit(APP_EVENTS.audioPrefsChanged), 0);
     this.cancelSleepTimer();
     this._sleepChoice = value || 0;
     if (!value) {
@@ -859,7 +857,7 @@ class QuranAudioPlayer {
     const btn = document.getElementById("sleepBtn");
     if (!btn) return;
     const active = !!(this._sleepEndsAt || this._sleepSurahEnd || this._sleepPending);
-    const text = active ? this.sleepLabel() : "إيقاف تلقائي";
+    const text = active ? this.sleepLabel() : "إيقاف تلقائي";;
     const lbl = btn.querySelector("#sleepBtnLabel");
     if (lbl && lbl.textContent !== text) lbl.textContent = text;
     btn.classList.toggle("active", active);
@@ -870,9 +868,9 @@ class QuranAudioPlayer {
     if (this._sleepEndsAt) {
       const remaining = this._sleepEndsAt - Date.now();
       if (remaining <= 0) return "إيقاف تلقائي";
-      return `متبقي ${Math.ceil(remaining / 60000)} دقيقة`;
+      return `متبقي ${Math.ceil(remaining / 60000)} دق`;
     }
-    if (this._sleepPending) return `عند التشغيل: ${this._sleepPending} دقيقة`;
+    if (this._sleepPending) return `عند التشغيل: ${this._sleepPending} دق`;
     return "إيقاف تلقائي";
   }
 
@@ -899,8 +897,8 @@ class QuranAudioPlayer {
       this.ayaCoordsLoaded === false
         ? '<div class="audio-warning">⚠️ بيانات تحديد الآيات غير متوفرة، لن يظهر التظليل</div>'
         : "";
-
-    return `
+    /*html*/
+    return ` 
       <div class="audio-body">
         ${coordsStatus}
         <div class="audio-select-row">
@@ -951,20 +949,15 @@ class QuranAudioPlayer {
         </div>
 
        <div class="audio-offline-row">
+          <button type="button" class="audio-sleep-pill" id="sleepBtn">
+         🕐 
+            <span id="sleepBtnLabel">إيقاف تلقائي</span>
+          </button>
           <button type="button" class="audio-sleep-pill" id="offlineBtn">
             <span id="offlineBtnLabel">⬇️ تحميل السورة</span>
           </button>
           <button type="button" class="audio-sleep-pill" id="offlineManageBtn" aria-label="إدارة التحميلات">📥</button>
         </div>
-
-      <div class="audio-sleep-row">
-        <button type="button" class="audio-sleep-pill" id="sleepBtn">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-            <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>
-          </svg>
-          <span id="sleepBtnLabel">إيقاف تلقائي</span>
-        </button>
-      </div>
     </div>`;
   }
 
@@ -1112,7 +1105,7 @@ class QuranAudioPlayer {
   }
 
   _selectReciter(id, save = true) {
-    setTimeout(() => AppUtils.emit("quran:audioPrefsChanged"), 0);
+    setTimeout(() => AppUtils.emit(APP_EVENTS.audioPrefsChanged), 0);
     const reciters = RIWAYAT_CONFIG[this.currentRiwaya]?.reciters || [];
     if (!reciters.length) return;
 
@@ -1274,8 +1267,7 @@ class QuranAudioPlayer {
       return;
     }
     const res = await off.download(st.rec, st.list, "manual");
-    if (res === "ok") window.quranApp?.showToast("✅ تم التحميل");
-    else if (res === "fail") window.quranApp?.showToast("⚠️ تعذر إكمال التحميل، أعد المحاولة");
+    this.offline.toastResult(res);
   }
 
   _updateOfflineUI() {
@@ -1283,19 +1275,19 @@ class QuranAudioPlayer {
     if (!label) return;
     const job = this.offline.job;
     if (job) {
-      label.textContent = `⏳ ${job.done} / ${job.total} — إلغاء`;
+      label.textContent = `⏸ ${job.done} / ${job.total}`;
       return;
     }
     const st = this._surahOfflineState();
     if (!st || st.have === 0) label.textContent = "⬇️ تحميل السورة";
-    else if (st.have < st.total) label.textContent = `⬇️ تكملة التحميل (${st.missing.length})`;
-    else if (st.manual < st.total) label.textContent = "📌 تثبيت السورة (بدون حذف تلقائي)";
+    else if (st.have < st.total) label.textContent = `⬇️ تكملة (${st.have} / ${st.total})`;
+    else if (st.manual < st.total) label.textContent = "📌 تثبيت السورة";
     else label.textContent = "✅ محفوظة — حذف";
   }
 
   _buildAyahUrl(surah, ayah) {
     if (!this.currentReciter) return null;
-    return `${EVERYAYAH_BASE}${this.currentReciter.id}/${AppUtils.pad3(surah)}${AppUtils.pad3(ayah)}.mp3`;
+    return `${APP_CFG.EVERYAYAH_BASE}${this.currentReciter.id}/${AppUtils.pad3(surah)}${AppUtils.pad3(ayah)}.mp3`;
   }
 
   async _checkOnline(url) {
@@ -1330,7 +1322,9 @@ class QuranAudioPlayer {
 
     this.audioElement = this.audioA;
 
-    const url = await this._resolveSrc(this.currentSurah, this.currentAyah);
+    let url;
+    try { url = await this._resolveSrc(this.currentSurah, this.currentAyah); }
+    catch { url = this._buildAyahUrl(this.currentSurah, this.currentAyah); }
     if (!this._isStarting) return; // stop() appelé pendant l'attente
     if (!url) {
       this._isStarting = false;
@@ -1464,6 +1458,10 @@ class QuranAudioPlayer {
         a.load();
       } catch { }
     });
+    if (this._blobUrl) {
+      URL.revokeObjectURL(this._blobUrl);
+      this._blobUrl = null;
+    }
     if (navigator.mediaSession) {
       navigator.mediaSession.playbackState = "none";
       navigator.mediaSession.metadata = null;
