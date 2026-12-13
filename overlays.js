@@ -1165,11 +1165,6 @@ class OverlayManager {
     });
 
     this.showOverlay("goTo");
-
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      field.focus();
-      selectAll();
-    }));
   }
 
   _refreshBookLayout() {

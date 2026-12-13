@@ -416,6 +416,20 @@
     -webkit-touch-callout: none;
   }
 
+  @keyframes menu-in {
+    from {
+      transform: translateX(100%);
+    }
+
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  .menu-overlay.show .menu-content {
+    animation: menu-in 0.2s ease-out;
+  }
+
   .menu-header {
     padding: var(--space-sm);
     border-bottom: 1px solid var(--menu-border);

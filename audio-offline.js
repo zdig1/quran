@@ -11,8 +11,8 @@
 
   // ---------- Configuration ----------
 
-  const DB_NAME = "audio-db";
-  const DB_VERSION = 2;
+  const DB_NAME = `${window.APP_ID || "quranreader"}-audio`;
+  const DB_VERSION = 1;
   const EVERYAYAH_BASE = APP_CFG.EVERYAYAH_BASE;
   const AUTO_TTL_MS = 15 * 24 * 60 * 60 * 1000; // téléchargements auto : 15 jours sans écoute
   const TOUCH_MS = 12 * 60 * 60 * 1000; // rafraîchit la date d'usage au plus toutes les 12 h
@@ -52,21 +52,9 @@
       if (this.db) return Promise.resolve(this.db);
       return new Promise((resolve, reject) => {
         const req = indexedDB.open(DB_NAME, DB_VERSION);
-        req.onupgradeneeded = (ev) => {
-          const db = req.result;
-          const tx = req.transaction;
-          if (!db.objectStoreNames.contains("ayat")) db.createObjectStore("ayat");
-          const verses = db.createObjectStore("verses");
-          if (ev.oldVersion === 1) {
-            // Migration v1 -> v2 : les versets déjà téléchargés deviennent « manuels »
-            tx.objectStore("ayat").openCursor().onsuccess = (e) => {
-              const c = e.target.result;
-              if (!c) return;
-              verses.put({ m: MODE_MANUAL, u: Date.now(), z: c.value?.size || 0 }, c.key);
-              c.continue();
-            };
-            if (db.objectStoreNames.contains("meta")) db.deleteObjectStore("meta");
-          }
+        req.onupgradeneeded = () => {
+          req.result.createObjectStore("ayat");
+          req.result.createObjectStore("verses");
         };
         req.onsuccess = () => {
           this.db = req.result;
