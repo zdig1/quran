@@ -43,6 +43,7 @@
       this.db = null;
       this.idx = new Map(); // clé -> { m, u, z } (index en mémoire)
       this.job = null; // { ctrl, mode, rec, done, total, promise }
+      this.paused = null
       this.ready = this._init();
     }
 
@@ -182,6 +183,7 @@
       emit("offlineaudio:progress");
       job.promise = this._work(job, todo, onProgress);
       const res = await job.promise;
+      this.paused = res === "cancel" && job.mode === MODE_MANUAL && job.surah ? { rec: job.rec, surah: job.surah } : null;
       emit("offlineaudio:change");
       return res;
     }
@@ -405,7 +407,7 @@
           <div class="offline-row-main">
             <span class="offline-row-name">${r.s}. ${info?.name || `سورة ${r.s}`}</span>
             <span class="offline-row-meta"><span class="offline-count">${autoOnly ? rtl(String(r.count)) : frac(r.count, total || "?")}</span> آية • ${rtl(AppUtils.formatBytes(r.bytes))}</span>
-            ${total ? `<div class="offline-bar mini"><span style="width:${Math.round((r.count / total) * 100)}%"></span></div>` : ""}
+            ${total && !autoOnly ? `<div class="offline-bar mini"><span style="width:${Math.round((r.count / total) * 100)}%"></span></div>` : ""}
           </div>
           <span class="offline-tag${tag === "يدوي" ? "" : " auto"}">${tag}</span>
           ${resumable ? `<button type="button" class="offline-resume" data-act="download" data-rec="${rec}" data-surah="${r.s}" aria-label="استئناف">⬇️</button>` : ""}
@@ -430,7 +432,7 @@
         );
       if (!rows.length) return "";
       return `
-        <details class="offline-remote">
+<details class="offline-remote" data-key="remote">
           <summary class="offline-remote-head">⬇️ تحميل سور أخرى (${rows.length})</summary>
           <div class="offline-list">${rows.join("")}</div>
         </details>`;
@@ -438,6 +440,9 @@
 
     _render() {
       if (!this.root) return;
+      // Conserver le défilement et les sections ouvertes/fermées entre deux rendus
+      const scroll = this.root.scrollTop;
+      const openState = new Map([...this.root.querySelectorAll("details[data-key]")].map((d) => [d.dataset.key, d.open]));
       const st = this.store;
       const active = this._currentRec();
 
@@ -453,7 +458,7 @@
         .map((r) => {
           const sum = st.summary(r.rec);
           return `
-          <details class="offline-reciter-block"${r.rec === active ? " open" : ""}>
+<details class="offline-reciter-block" data-key="${r.rec}"${r.rec === active ? " open" : ""}>
             <summary class="offline-reciter-head">
               <span class="offline-reciter-name">${reciterName(r.rec)}${r.rec === active ? ' <span class="offline-tag">الحالي</span>' : ""}</span>
               <span class="offline-row-meta">${rtl(String(r.verses))} آية • ${rtl(AppUtils.formatBytes(r.bytes))}</span>            
@@ -469,7 +474,7 @@
         <div class="offline-wrap">
           <div class="offline-summary">
           <div class="offline-usage">📦 ${rtl(String(totalVerses))} آية • ${rtl(AppUtils.formatBytes(totalBytes))}</div>
-          <div class="offline-free" id="offlineStorage"></div>
+<div class="offline-free" id="offlineStorage">${this._storageHtml || "&nbsp;"}</div>
           </div>
 
           <div class="offline-job" id="offlineJob" hidden></div>
@@ -489,11 +494,17 @@
           </div>
         </div>`;
 
+      this.root.querySelectorAll("details[data-key]").forEach((d) => {
+        if (openState.has(d.dataset.key)) d.open = openState.get(d.dataset.key);
+      });
+      this.root.scrollTop = scroll;
+
       this._bind();
       this._updateJob();
       this._storageLine().then((t) => {
+        this._storageHtml = t; // réutilisé au prochain rendu : la ligne ne change plus de hauteur
         const el = this.root?.querySelector("#offlineStorage");
-        if (el) el.innerHTML = t;
+        if (el) el.innerHTML = t || "&nbsp;";
       });
     }
 
@@ -529,6 +540,15 @@
       });
     }
 
+    // Sourate mise en pause, encore incomplète : { rec, surah, done, total } ou null
+    _pausedState() {
+      const p = this.store.paused;
+      const total = p && window.quranCalculator?.getSurah?.(p.surah)?.verses_count;
+      if (!total) return null;
+      const { have } = this.store.status(p.rec, this.store.surahList(p.surah, total));
+      return have > 0 && have < total ? { ...p, done: have, total } : null;
+    }
+
     _updateJob() {
       const el = this.root?.querySelector("#offlineJob");
       if (!el) return;
@@ -537,28 +557,55 @@
       if (job?.surah) {
         const row = this.root.querySelector(`.offline-row[data-rec="${job.rec}"][data-surah="${job.surah}"]`);
         if (row) {
-          row.querySelector(".offline-resume")?.setAttribute("hidden", "");
+          row.querySelector(".offline-resume")?.style.setProperty("visibility", "hidden");
           row.classList.add("is-running");
           const count = row.querySelector(".offline-count");
           if (count && job.mode !== MODE_AUTO) count.innerHTML = frac(job.done, job.total); // auto : la progression concerne une fenêtre, pas la sourate
           const fill = row.querySelector(".offline-bar.mini span");
           if (fill && job.mode !== MODE_AUTO) fill.style.width = `${job.total ? Math.round((job.done / job.total) * 100) : 0}%`;
         }
-      }
-      if (!job) {
+      } const paused = job ? null : this._pausedState();
+      el.classList.toggle("is-paused", !!paused);
+      if (!job && !paused) {
         el.hidden = true;
+        el.dataset.state = "";
         return;
       }
       el.hidden = false;
-      const pct = job.total ? Math.round((job.done / job.total) * 100) : 0;
-      const sName = job.surah ? window.quranCalculator?.getSurah?.(job.surah)?.name || `سورة ${job.surah}` : "";
-      el.innerHTML = /* HTML */`
+
+      // La carte n'est reconstruite que si l'état change. Recréer le bouton à chaque verset
+      // fait perdre les appuis : il faut alors toucher deux fois.
+      const state = job ? "running" : "paused";
+      if (el.dataset.state !== state) {
+        el.dataset.state = state;
+        el.innerHTML = `
         <div class="offline-job-head">
-          <div class="offline-job-text">⏳ ${job.mode === MODE_AUTO ? "تحميل تلقائي" : "تحميل"}${sName ? ` «${sName}»` : ""}: ${frac(job.done, job.total)}</div>
-          <button type="button" class="offline-btn compact" id="offlineCancel">⏸ تعليق</button>
+          <div class="offline-job-text"></div>
+          ${state === "running"
+            ? '<button type="button" class="offline-btn compact" id="offlineCancel">⏸ تعليق</button>'
+            : '<button type="button" class="offline-btn compact" id="offlineResume" data-act="download">▶ استئناف</button>'}
         </div>
-        <div class="offline-bar"><span style="width:${pct}%"></span></div>`;
-      el.querySelector("#offlineCancel")?.addEventListener("click", () => this.store.cancel());
+        <div class="offline-bar"><span></span></div>`;
+        el.querySelector("#offlineCancel")?.addEventListener("click", () => this.store.cancel());
+      }
+
+      // Mise à jour sur place (mêmes nœuds)
+      let text;
+      let pct;
+      if (job) {
+        const sName = job.surah ? window.quranCalculator?.getSurah?.(job.surah)?.name || `سورة ${job.surah}` : "";
+        pct = job.total ? Math.round((job.done / job.total) * 100) : 0;
+        text = `⏳ ${job.mode === MODE_AUTO ? "تحميل تلقائي" : "تحميل"}${sName ? ` «${sName}»` : ""}: ${frac(job.done, job.total)}`;
+      } else {
+        const pName = window.quranCalculator?.getSurah?.(paused.surah)?.name || `سورة ${paused.surah}`;
+        pct = Math.round((paused.done / paused.total) * 100);
+        text = `⏸ متوقف «${pName}»: ${frac(paused.done, paused.total)}`;
+        const resume = el.querySelector("#offlineResume");
+        resume.dataset.rec = paused.rec;
+        resume.dataset.surah = paused.surah;
+      }
+      el.querySelector(".offline-job-text").innerHTML = text;
+      el.querySelector(".offline-bar span").style.width = `${pct}%`;
     }
 
     toastResult(res, { busy = false } = {}) {

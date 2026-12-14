@@ -2529,6 +2529,10 @@
     min-width: 0;
   }
 
+  .offline-job.is-paused .offline-bar span {
+    background: var(--text-lighter);
+  }
+
   .offline-btn.compact {
     padding: 6px 12px;
     min-height: 36px;
@@ -2583,6 +2587,8 @@
   }
 
   .offline-row {
+    position: relative;
+    overflow: hidden;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -2697,8 +2703,12 @@
   }
 
   .offline-bar.mini {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
     height: 4px;
-    margin-top: 4px;
+    margin: 0;
+    border-radius: 0;
   }
 
   .offline-row.is-running {
