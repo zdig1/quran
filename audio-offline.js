@@ -336,9 +336,8 @@
   //  2. ÉCRAN DE GESTION (overlay « offline »)
   // ============================================================
 
-  const ltr = (text) => `<bdi dir="ltr">${text}</bdi>`; // un nombre ou une taille isolés
-  // Fraction « téléchargés / total » : se lit de droite à gauche en arabe (131 / 286 → 131 en premier)
-  const frac = (a, b) => `<bdi dir="rtl">${a} / ${b}</bdi>`;
+  const rtl = (text) => `<bdi dir="rtl">${text}</bdi>`;
+  const frac = (a, b) => rtl(`${a} / ${b}`);
 
   function reciterName(rec) {
     const cfg = window.RIWAYAT_CONFIG || {};
@@ -389,7 +388,7 @@
     async _storageLine() {
       try {
         const { usage, quota } = await navigator.storage.estimate();
-        return `💾 المستخدم من التطبيق: ${ltr(AppUtils.formatBytes(usage))} من ${ltr(AppUtils.formatBytes(quota))}`;
+        return `💾 المستخدم من التطبيق: ${rtl(AppUtils.formatBytes(usage))} من ${rtl(AppUtils.formatBytes(quota))}`;
       } catch {
         return "";
       }
@@ -398,17 +397,18 @@
     _surahRow(rec, r) {
       const info = window.quranCalculator?.getSurah?.(r.s);
       const total = info?.verses_count || 0;
-      const tag = r.auto && !r.manual ? "تلقائي" : r.auto ? "مختلط" : "يدوي";
-      // Reprise proposée seulement pour un téléchargement manuel incomplet
+      const autoOnly = r.auto > 0 && !r.manual;
+      const tag = autoOnly ? "تلقائي" : r.auto ? "مختلط" : "يدوي";
       const resumable = total && r.manual > 0 && r.count < total;
       return `
-        <div class="offline-row">
+          <div class="offline-row" data-rec="${rec}" data-surah="${r.s}">
           <div class="offline-row-main">
             <span class="offline-row-name">${r.s}. ${info?.name || `سورة ${r.s}`}</span>
-<span class="offline-row-meta">${frac(r.count, total || "?")} آية • ${ltr(AppUtils.formatBytes(r.bytes))}</span>
-</div>
+            <span class="offline-row-meta"><span class="offline-count">${autoOnly ? rtl(String(r.count)) : frac(r.count, total || "?")}</span> آية • ${rtl(AppUtils.formatBytes(r.bytes))}</span>
+            ${total ? `<div class="offline-bar mini"><span style="width:${Math.round((r.count / total) * 100)}%"></span></div>` : ""}
+          </div>
           <span class="offline-tag${tag === "يدوي" ? "" : " auto"}">${tag}</span>
-          ${resumable ? `<span class="offline-row-progress" data-rec="${rec}" data-surah="${r.s}" hidden></span><button type="button" class="offline-resume" data-act="download" data-rec="${rec}" data-surah="${r.s}" aria-label="استئناف">⬇️</button>` : ""}
+          ${resumable ? `<button type="button" class="offline-resume" data-act="download" data-rec="${rec}" data-surah="${r.s}" aria-label="استئناف">⬇️</button>` : ""}
           <button type="button" class="offline-del" data-act="del-surah" data-rec="${rec}" data-surah="${r.s}" aria-label="حذف">🗑️</button>
         </div>`;
     }
@@ -420,12 +420,11 @@
         .filter((su) => !downloadedSurahs.has(su.s_id))
         .map(
           (su) => `
-          <div class="offline-row">
+                <div class="offline-row" data-rec="${rec}" data-surah="${su.s_id}">
             <div class="offline-row-main">
               <span class="offline-row-name">${su.s_id}. ${su.name}</span>
-              <span class="offline-row-meta">${ltr(String(su.verses_count))} آية</span>
+              <span class="offline-row-meta">${rtl(String(su.verses_count))} آية</span>
             </div>
-            <span class="offline-row-progress" data-rec="${rec}" data-surah="${su.s_id}" hidden></span>
             <button type="button" class="offline-resume" data-act="download" data-rec="${rec}" data-surah="${su.s_id}" aria-label="تحميل">⬇️</button>
           </div>`,
         );
@@ -457,7 +456,7 @@
           <details class="offline-reciter-block"${r.rec === active ? " open" : ""}>
             <summary class="offline-reciter-head">
               <span class="offline-reciter-name">${reciterName(r.rec)}${r.rec === active ? ' <span class="offline-tag">الحالي</span>' : ""}</span>
-              <span class="offline-row-meta">${ltr(String(r.verses))} آية • ${ltr(AppUtils.formatBytes(r.bytes))}</span>            
+              <span class="offline-row-meta">${rtl(String(r.verses))} آية • ${rtl(AppUtils.formatBytes(r.bytes))}</span>            
               <button type="button" class="offline-del" data-act="del-rec" data-rec="${r.rec}" aria-label="حذف كل تحميلات هذا القارئ">🗑️</button>
             </summary>
             <div class="offline-list">${sum.surahs.map((row) => this._surahRow(r.rec, row)).join("")}</div>
@@ -465,28 +464,29 @@
           </details>`;
         })
         .join("");
-
+      /*html*/
       this.root.innerHTML = `
         <div class="offline-wrap">
           <div class="offline-summary">
-<div class="offline-usage">📦 ${ltr(String(totalVerses))} آية • ${ltr(AppUtils.formatBytes(totalBytes))}</div>
-            <div class="offline-free" id="offlineStorage"></div>
+          <div class="offline-usage">📦 ${rtl(String(totalVerses))} آية • ${rtl(AppUtils.formatBytes(totalBytes))}</div>
+          <div class="offline-free" id="offlineStorage"></div>
           </div>
 
           <div class="offline-job" id="offlineJob" hidden></div>
 
-          <div class="offline-actions">
-            <button type="button" class="offline-btn" data-act="clear-auto" ${autoCount ? "" : "disabled"}>
-              🧹 حذف التحميلات التلقائية (${autoCount})
-            </button>
-            <button type="button" class="offline-btn danger" data-act="clear-all" ${totalVerses ? "" : "disabled"}>
-              🗑️ حذف كل التحميلات
-            </button>
+                 ${blocks || '<div class="empty-message">لا توجد تحميلات</div>'}
+
+          <div class="offline-danger">
+            <div class="offline-actions">
+              <button type="button" class="offline-btn" data-act="clear-auto" ${autoCount ? "" : "disabled"}>
+                🧹 حذف التحميلات التلقائية (${autoCount} آية)
+              </button>
+              <button type="button" class="offline-btn danger" data-act="clear-all" ${totalVerses ? "" : "disabled"}>
+                🗑️ حذف كل التحميلات
+              </button>
+            </div>
+            <p class="offline-hint">التحميلات التلقائية (الحفظ) تُحذف بعد 15 يومًا من عدم الاستماع إليها.</p>
           </div>
-
-          <p class="offline-hint">التحميلات التلقائية (الحفظ) تُحذف بعد 15 يومًا من عدم الاستماع إليها.</p>
-
-          ${blocks || '<div class="empty-message">لا توجد تحميلات</div>'}
         </div>`;
 
       this._bind();
@@ -533,19 +533,16 @@
       const el = this.root?.querySelector("#offlineJob");
       if (!el) return;
       const job = this.store.job;
-      // Progression sur la ligne de la sourate concernée (seulement les lignes touchées)
-      (this._shownProg || []).forEach((n) => {
-        n.hidden = true;
-        if (n.nextElementSibling?.dataset.act === "download") n.nextElementSibling.hidden = false;
-      });
-      this._shownProg = [];
+      this.root.querySelectorAll(".offline-row.is-running").forEach((r) => r.classList.remove("is-running"));
       if (job?.surah) {
-        const n = this.root.querySelector(`.offline-row-progress[data-rec="${job.rec}"][data-surah="${job.surah}"]`);
-        if (n) {
-          n.hidden = false;
-          n.textContent = `⏳ ${job.done} / ${job.total}`;
-          if (n.nextElementSibling?.dataset.act === "download") n.nextElementSibling.hidden = true;
-          this._shownProg.push(n);
+        const row = this.root.querySelector(`.offline-row[data-rec="${job.rec}"][data-surah="${job.surah}"]`);
+        if (row) {
+          row.querySelector(".offline-resume")?.setAttribute("hidden", "");
+          row.classList.add("is-running");
+          const count = row.querySelector(".offline-count");
+          if (count && job.mode !== MODE_AUTO) count.innerHTML = frac(job.done, job.total); // auto : la progression concerne une fenêtre, pas la sourate
+          const fill = row.querySelector(".offline-bar.mini span");
+          if (fill && job.mode !== MODE_AUTO) fill.style.width = `${job.total ? Math.round((job.done / job.total) * 100) : 0}%`;
         }
       }
       if (!job) {
@@ -554,10 +551,13 @@
       }
       el.hidden = false;
       const pct = job.total ? Math.round((job.done / job.total) * 100) : 0;
-      el.innerHTML = `
-        <div class="offline-job-text">⏳ ${job.mode === MODE_AUTO ? "تحميل تلقائي" : "تحميل"}: ${frac(job.done, job.total)}</div>
-        <div class="offline-bar"><span style="width:${pct}%"></span></div>
-        <button type="button" class="offline-btn" id="offlineCancel">⏸ تعليق</button>`;
+      const sName = job.surah ? window.quranCalculator?.getSurah?.(job.surah)?.name || `سورة ${job.surah}` : "";
+      el.innerHTML = /* HTML */`
+        <div class="offline-job-head">
+          <div class="offline-job-text">⏳ ${job.mode === MODE_AUTO ? "تحميل تلقائي" : "تحميل"}${sName ? ` «${sName}»` : ""}: ${frac(job.done, job.total)}</div>
+          <button type="button" class="offline-btn compact" id="offlineCancel">⏸ تعليق</button>
+        </div>
+        <div class="offline-bar"><span style="width:${pct}%"></span></div>`;
       el.querySelector("#offlineCancel")?.addEventListener("click", () => this.store.cancel());
     }
 

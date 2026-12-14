@@ -2517,6 +2517,25 @@
     display: none;
   }
 
+  .offline-job-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .offline-job-text {
+    min-width: 0;
+  }
+
+  .offline-btn.compact {
+    padding: 6px 12px;
+    min-height: 36px;
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
   .offline-bar {
     width: 100%;
     height: 8px;
@@ -2677,10 +2696,28 @@
     display: none;
   }
 
-  .offline-row-progress {
-    font-size: var(--text-sm);
-    color: var(--primary);
-    white-space: nowrap;
+  .offline-bar.mini {
+    height: 4px;
+    margin-top: 4px;
+  }
+
+  .offline-row.is-running {
+    background: var(--primary-light);
+    border-color: var(--primary);
+  }
+
+  .offline-danger {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: var(--space-md);
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--border);
+  }
+
+  .audio-sleep-pill.is-progress {
+    background: linear-gradient(to left, var(--primary-light) var(--p, 0%), var(--surface-alt) var(--p, 0%));
+    border-color: var(--primary);
   }
 
   .audio-sleep-pill {

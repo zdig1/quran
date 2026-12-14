@@ -204,8 +204,10 @@ const AppUtils = {
 
   formatBytes(bytes) {
     const n = Number(bytes);
-    if (!Number.isFinite(n) || n <= 0) return "0 MB";
-    return n >= 1073741824 ? `${(n / 1073741824).toFixed(1)} GB` : `${(n / 1048576).toFixed(1)} MB`;
+    if (!Number.isFinite(n) || n <= 0) return "0 ك.ب";
+    if (n >= 1073741824) return `${(n / 1073741824).toFixed(1)} غ.ب`;
+    if (n >= 1048576) return `${(n / 1048576).toFixed(1)} م.ب`;
+    return `${Math.max(1, Math.round(n / 1024))} ك.ب`;
   },
 };
 
