@@ -222,7 +222,7 @@
               if (!blob.size) blob = null;
             } catch {
               if (ctrl.signal.aborted) return;
-              await new Promise((res) => setTimeout(res, 800 * (t + 1)));
+              if (t < RETRIES - 1) await new Promise((res) => setTimeout(res, 800 * (t + 1)));
             }
           }
           if (!blob) {
@@ -278,7 +278,9 @@
       return out;
     }
 
-    removeSurah(rec, s) {
+    async removeSurah(rec, s) {
+      const j = this.job;
+      if (j && j.rec === rec && j.surah === s) { j.ctrl.abort(); await j.promise.catch(() => { }); }
       return this._removeKeys(this._keysWhere((p) => p.rec === rec && p.s === s));
     }
 
@@ -286,11 +288,12 @@
       return this._removeKeys(this._keysWhere((p, i) => i.m === MODE_AUTO && (!rec || p.rec === rec)));
     }
 
-    removeAll(rec) {
+    async removeAll(rec) {
+      const j = this.job;
+      if (j && (!rec || j.rec === rec)) { j.ctrl.abort(); await j.promise.catch(() => { }); }
       return this._removeKeys(this._keysWhere((p) => !rec || p.rec === rec));
     }
 
-    // Supprime les téléchargements automatiques non écoutés depuis 15 jours
     async cleanup() {
       const limit = Date.now() - AUTO_TTL_MS;
       return this._removeKeys(this._keysWhere((p, i) => i.m === MODE_AUTO && i.u < limit));
@@ -298,7 +301,6 @@
 
     // ---------- Statistiques ----------
 
-    // Résumé d'un récitateur : totaux + une ligne par sourate
     summary(rec) {
       const bySurah = new Map();
       let verses = 0;

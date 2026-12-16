@@ -632,16 +632,16 @@ class QuranApp {
   // ---------- Bouton retour ----------
 
   handleBack() {
+    const mem = document.getElementById("memSettingsOverlay");
+    if (mem) { mem.remove(); return; }
     const om = window.overlayManager;
     if (om?.closeDialog?.()) return;
     if (window.Picker?.close()) return;
     if (om?.currentOverlay) {
-      om.closeCurrentOverlay();
-      return;
+      om.closeCurrentOverlay(); return;
     }
     if (this._isMenuOpen()) {
-      om?.closeMenu();
-      return;
+      om?.closeMenu(); return;
     }
     const now = Date.now();
     if (now - this._lastBack < 2000) {

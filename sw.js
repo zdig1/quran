@@ -1,8 +1,7 @@
 // ============================================================
-//  FICHIER : sw.js
+//  FICHIER : sw.js build 1.1.5
 //  Rôle : service worker (version web uniquement) — pré-cache
 // ============================================================
-
 // ---------- Configuration ----------
 
 const CACHE_PREFIX = "quran-";

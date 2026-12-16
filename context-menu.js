@@ -77,7 +77,7 @@ class AyaContextMenu {
     add(document, "pointermove", (e) => this._onPointerMove(e), true);
     add(document, "pointerup", () => this._onPointerUp(), true);
     add(document, "pointercancel", () => this._onPointerUp(), true);
-
+    add(document, "contextmenu", (e) => this._onContextMenu(e), true);
     add(document, "pointerdown", (e) => {
       if (!this.menuEl?.classList.contains("show")) return;
       if (!this.menuEl.contains(e.target)) this.hide();
@@ -106,7 +106,7 @@ class AyaContextMenu {
     if (e.button !== undefined && e.button !== 0) return;
     if (this.menuEl?.contains(e.target)) return;
 
-     if (this.reader?.autoScrollActive) return;
+    if (this.reader?.autoScrollActive) return;
     const pageWrapper = e.target?.closest?.(".page-wrapper");
     if (!pageWrapper) return;
 
@@ -137,6 +137,20 @@ class AyaContextMenu {
       this.pressTimer = null;
       this.pressStart = null;
     }
+  }
+
+  // Appui long natif (Android) : le navigateur peut annuler le pointeur avant notre minuteur.
+  _onContextMenu(e) {
+    const pageWrapper = e.target?.closest?.(".page-wrapper");
+    if (!pageWrapper) return;
+    e.preventDefault();
+    if (this.menuEl?.classList.contains("show") || this.reader?.autoScrollActive) return;
+    const hit = this._hitTest(e.clientX, e.clientY, pageWrapper);
+    if (!hit) return;
+    clearTimeout(this.pressTimer);
+    this.pressTimer = null;
+    this.pressStart = null;
+    this._show(hit, e.clientX, e.clientY);
   }
 
   _onPointerUp() {
@@ -180,19 +194,6 @@ class AyaContextMenu {
       }
       return null;
     }
-
-    // --- Mode "scroll" : aya dans un élément DOM ---
-    const el = document.elementFromPoint(clientX, clientY)?.closest("[data-aya]");
-    if (el && pageWrapper.contains(el)) {
-      return {
-        s: +el.dataset.sura,
-        a: +el.dataset.aya,
-        page,
-        rects: null,
-        text: el.textContent?.trim() || "",
-      };
-    }
-    return null;
   }
 
   _getAyasOnPage(page) {

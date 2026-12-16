@@ -39,6 +39,7 @@
     const om = window.overlayManager;
     if (om?.currentOverlay === "settings") om.renderSettings();
   });
+  window.addEventListener(APP_EVENTS.overlayClosed, () => window.overlayManager?.currentOverlay === "settings" && window.overlayManager.renderSettings());
 
   // ---------- Actions ----------
 

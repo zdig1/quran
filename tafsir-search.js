@@ -1061,7 +1061,7 @@ class TafsirSearchManager {
     this._updateThemeToggleBtn($("tafsirThemeToggle"));
     on("tafsirThemeToggle", () => window.quranApp?.toggleTheme());
     if (!window.__tafsirThemeBound) {
-      window.__tafsirThemeBound = true; window.addEventListener("quran:themeChanged",
+      window.__tafsirThemeBound = true; window.addEventListener(APP_EVENTS.themeChanged,
         () => this._updateThemeToggleBtn(document.getElementById("tafsirThemeToggle")));
     }
 

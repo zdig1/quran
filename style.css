@@ -311,7 +311,7 @@
     color: white;
     padding: var(--space-md) var(--space-lg);
     border-radius: var(--border-radius-lg);
-    z-index: 10000;
+    z-index: 100000;
     max-width: 80%;
     text-align: center;
     display: none;
@@ -4009,6 +4009,55 @@
   .settings-row-chevron {
     font-size: 1.3rem;
     color: var(--text-lighter);
+  }
+
+  /* ---------- Recherche de sourate ---------- */
+  .surah-search {
+    flex-shrink: 0;
+    padding: var(--space-sm) var(--space-lg);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .surah-search-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--border-dark);
+    border-radius: var(--border-radius-pill);
+    background: var(--surface-alt);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-md);
+    text-align: right;
+  }
+
+  .surah-search-input:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+
+  .surah-empty {
+    padding: var(--space-lg);
+    text-align: center;
+    color: var(--text-light);
+  }
+
+  /* ---------- Grands écrans (tablettes) : colonne centrée ---------- */
+  @media (min-width: 720px) {
+    .overlay-content.fullscreen .overlay-body {
+      padding-inline: max(12px, calc((100% - 720px) / 2));
+    }
+
+    .surah-search {
+      padding-inline: max(var(--space-lg), calc((100% - 720px) / 2));
+    }
+
+    #audioOverlay .overlay-content,
+    #memorizeOverlay .overlay-content {
+      max-width: 720px;
+      margin-inline: auto;
+    }
   }
 }
 

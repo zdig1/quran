@@ -241,6 +241,9 @@ class OverlayManager {
     this._on(menuBtn, "click", () => this.showMenu());
     this._on(closeMenuBtn, "click", () => this.closeMenu());
     this.setupMenuButtons();
+    const search = document.getElementById("surahSearchInput");
+    this._on(search, "input", () => this.filterSurahs(search.value));
+    this._on(search, "keydown", (e) => { if (e.key === "Enter") search.blur(); });
     this._on(document, "keydown", (e) => {
       if (e.key === "Escape") window.quranApp?.handleBack?.();
     });
@@ -292,7 +295,35 @@ class OverlayManager {
   // ---------- 5. Overlay des sourates ----------
 
   showSurahs() {
+    const search = document.getElementById("surahSearchInput");
+    if (search) search.value = "";
     this._openMenuOverlay("surahs", () => this.renderSurahsList(true));
+  }
+
+  filterSurahs(raw = "") {
+    const container = this.overlays.surahs?.content;
+    const calc = window.quranCalculator;
+    if (!container || !calc) return;
+    const norm = (t) =>
+      (window.tafsirManager?.normalizeArabic?.(t) ?? String(t ?? ""))
+        .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+        .replace(/^سوره\s+/, "")
+        .trim();
+    const q = norm(String(raw).replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+    const isNumber = /^\d+$/.test(q);
+    let shown = 0;
+    container.querySelectorAll(".item-surah").forEach((el) => {
+      const id = Number(el.dataset.surahId);
+      const ok = !q || (isNumber ? id === Number(q) : norm(calc.getSurah(id)?.name).includes(q));
+      el.style.display = ok ? "" : "none";
+      if (ok && el.closest(".surah-section-all")) shown++;
+    });
+    const pinned = container.querySelector(".surah-section-pinned");
+    if (pinned) pinned.style.display = q ? "none" : "";
+    let empty = container.querySelector(".surah-empty");
+    if (!empty) empty = container.appendChild(AppUtils.el("div", "surah-empty", "لا توجد نتائج"));
+    empty.style.display = q && !shown ? "" : "none";
+    if (q) container.scrollTop = 0;
   }
 
   _createSurahItem(surah, isPinned, bookmarkedSurahIds, khatmaSurahId = null) {
@@ -441,6 +472,7 @@ class OverlayManager {
       const el = inAllSection(currentId);
       if (el) requestAnimationFrame(() => el.scrollIntoView({ block: "center", behavior: "auto" }));
     }
+    this.filterSurahs(document.getElementById("surahSearchInput")?.value);
   }
 
   // ---------- 6. Fiche d'information d'une sourate ----------

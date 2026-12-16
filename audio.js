@@ -293,6 +293,8 @@ class QuranAudioPlayer {
     this._showStatus("❌ لا يوجد اتصال بالإنترنت", true);
   }
 
+  _canPlay() { return navigator.onLine || this._surahOfflineState()?.have > 0; }
+
   // ---------- Initialisation ----------
 
   async init() {
@@ -1400,6 +1402,7 @@ class QuranAudioPlayer {
   }
 
   _updateOfflineUI() {
+    if (!navigator.onLine) this._updateOnlineStatus();
     const label = document.getElementById("offlineBtnLabel");
     if (!label) return;
     const btn = document.getElementById("offlineBtn");
@@ -2054,7 +2057,7 @@ class QuranAudioPlayer {
   }
 
   _updateOnlineStatus() {
-    const isOnline = navigator.onLine;
+    const isOnline = this._canPlay();
     const {
       playPauseBtn: playBtn,
       stopBtn,
@@ -2065,8 +2068,6 @@ class QuranAudioPlayer {
     if (!isOnline) {
       if (playBtn) playBtn.disabled = true;
       if (stopBtn) stopBtn.disabled = true;
-      if (reciterSelect) reciterSelect.disabled = true;
-      if (surahSelect) surahSelect.disabled = true;
       this._showStatus("❌ لا يوجد اتصال بالإنترنت", true);
     } else {
       const ready = !!(this.currentReciter && this.currentSurah);
@@ -2115,7 +2116,7 @@ class QuranAudioPlayer {
 
   _updatePlayButton(btn) {
     if (!btn) return;
-    if (!navigator.onLine) {
+    if (!this._canPlay()) {
       btn.innerHTML = SPINNER_HTML;
       btn.disabled = true;
       btn.classList.remove("playing");
