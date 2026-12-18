@@ -6,7 +6,7 @@
      base   variables (thème clair + nuit) et styles de base
      ui     composants réutilisables : boutons, overlays, listes, menus déroulants, picker
      app    écrans : en-tête/pied de page, lecteur, sourates, signets, recherche, tafsir, audio…
-     theme night  spia exceptions du mode nuit (le reste passe par les variables du thème)
+     theme night + sépia exceptions du mode nuit (le reste passe par les variables du thème)
      utils  utilitaires (.hidden…), toujours prioritaires
    ============================================================ */
 
@@ -89,7 +89,7 @@
     --t-fast: 0.2s;
     --t-base: 0.3s;
     --transition-default: opacity var(--t-base) ease, background var(--t-fast), color var(--t-fast);
-    --current-item-bg: rgb(146, 178, 152);
+    --current-item-bg: #d6e8da;
     --mini-bar-bg: #ffffffd7;
     --page-aspect: 700 / 1100;
   }
@@ -1780,7 +1780,7 @@
     text-decoration: underline;
     font-family: "MyNotoKufi", sans-serif;
     font-size: var(--text-lg);
-    color: var(--color-gold);
+    color: var(--color-brown);
   }
 
   .surah-info-body {
@@ -3318,7 +3318,7 @@
   }
 
   .stats-summary-hizb {
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     color: var(--text-light);
     font-weight: 600;
   }
@@ -3408,7 +3408,7 @@
   }
 
   .stats-month-dot {
-    width: 80%;
+    width: min(80%, 2.6rem);
     aspect-ratio: 1;
     margin: 0 auto;
     border-radius: 50%;
@@ -3417,7 +3417,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.6rem;
+    font-size: 0.75rem;
     color: var(--text-light);
     transition: all var(--t-fast) ease;
     position: relative;
@@ -3472,7 +3472,7 @@
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
   }
 
   .stats-ring {
@@ -3573,7 +3573,7 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
   }
 
   .stats-set-info {
@@ -4078,6 +4078,25 @@
       margin-inline: auto;
     }
   }
+
+  /* Cibles tactiles minimales (320 px / 360 px) */
+  :is(#editGoalsBtn, #memEditBtn, #memOfflineBtn, #sleepBtn, #offlineBtn, #set_reset, .stats-edit-btn) {
+    min-height: 2.25rem;
+  }
+
+  .pick-pin {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  :is(.about-footer a, .about-credits-line a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+  }
 }
 
 /* ============================================================
@@ -4225,6 +4244,11 @@
   .night-mode .aya-context-menu {
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7);
   }
+
+  .night-mode :is(.mem-chip, .stats-preset).active {
+    background: var(--active-green);
+    border-color: var(--active-green);
+  }
 }
 
 /* ============================================================
@@ -4358,5 +4382,9 @@
   .sepia-mode .audio-warning {
     background: rgba(184, 137, 42, 0.15);
     color: #6b4a0d;
+  }
+
+  .sepia-mode #closeMenuBtn {
+    color: #ff8a75;
   }
 }
