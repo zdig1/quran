@@ -314,7 +314,7 @@ class OverlayManager {
     let shown = 0;
     container.querySelectorAll(".item-surah").forEach((el) => {
       const id = Number(el.dataset.surahId);
-      const ok = !q || (isNumber ? id === Number(q) : norm(calc.getSurah(id)?.name).includes(q));
+      const ok = !q || (isNumber ? String(id).startsWith(String(Number(q))) : norm(calc.getSurah(id)?.name).includes(q));
       el.style.display = ok ? "" : "none";
       if (ok && el.closest(".surah-section-all")) shown++;
     });

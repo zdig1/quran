@@ -403,6 +403,7 @@
       const total = info?.verses_count || 0;
       const autoOnly = r.auto > 0 && !r.manual;
       const tag = autoOnly ? "تلقائي" : r.auto ? "مختلط" : "يدوي";
+      const playable = total && r.count >= total;
       const resumable = total && r.manual > 0 && r.count < total;
       return `
           <div class="offline-row" data-rec="${rec}" data-surah="${r.s}">
@@ -413,6 +414,7 @@
           </div>
           <span class="offline-tag${tag === "يدوي" ? "" : " auto"}">${tag}</span>
           ${resumable ? `<button type="button" class="offline-resume" data-act="download" data-rec="${rec}" data-surah="${r.s}" aria-label="استئناف">⬇️</button>` : ""}
+          ${playable ? `<button type="button" class="offline-play" data-act="play" data-rec="${rec}" data-surah="${r.s}" aria-label="تشغيل">▶️</button>` : ""}
           <button type="button" class="offline-del" data-act="del-surah" data-rec="${rec}" data-surah="${r.s}" aria-label="حذف">🗑️</button>
         </div>`;
     }
@@ -532,6 +534,18 @@
           if (await confirm("حذف كل التحميلات التلقائية؟")) st.removeAuto();
         } else if (act === "clear-all") {
           if (await confirm("حذف كل التحميلات الصوتية؟")) st.removeAll();
+        } else if (act === "play") {
+          const player = window.quranAudioPlayer;
+          if (!player) return toast("⚠️ المشغل غير متاح");
+          const om = window.overlayManager;
+          for (let i = 0; om?.currentOverlay && i < 5; i++) om.closeCurrentOverlay();
+          await player.init();
+          if (!player.isStopped) player.stop();
+          player._selectReciter(rec);
+          player._setSurah(surah, 1);
+          player._singleSurah = surah;
+          player._hideMiniBar(true);
+          player.play();
         } else if (act === "download") {
           if (!navigator.onLine) return toast("✈️ تحقق من الاتصال بالإنترنت");
           const total = window.quranCalculator?.getSurah?.(surah)?.verses_count;

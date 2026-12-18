@@ -160,7 +160,7 @@ class QuranAudioPlayer {
     this._sleepTick = null;
 
     this._singleAyaMode = false;
-
+    this._singleSurah = 0;
     this._mem = null;
     this._memTimer = null;
     this._memInternal = false;
@@ -1604,6 +1604,7 @@ class QuranAudioPlayer {
   stop() {
     this._memExit();
     this._clearSingleAya();
+    this._singleSurah = 0;
     this.cancelSleepTimer();
     this.isPlaying = false;
     this.isStopped = true;
@@ -1728,7 +1729,7 @@ class QuranAudioPlayer {
   }
 
   _onEndOfSurah() {
-    if (this._sleepSurahEnd) {
+    if (this._sleepSurahEnd || this._singleSurah === this.currentSurah) {
       this.stop();
       return;
     }

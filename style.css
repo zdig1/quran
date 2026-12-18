@@ -487,6 +487,8 @@
   .badge,
   .item-badge,
   .sura-badge {
+    --badge-bg: var(--primary);
+    /* Vert par défaut */
     position: relative;
     z-index: 1;
     isolation: isolate;
@@ -513,13 +515,6 @@
     background-color: var(--badge-bg);
     -webkit-mask: var(--rub-mask) center / 100% 100% no-repeat;
     mask: var(--rub-mask) center / 100% 100% no-repeat;
-  }
-
-  .item-badge,
-  .badge,
-  .sura-badge {
-    --badge-bg: var(--primary);
-    /* Vert par défaut */
   }
 
   .item-search .item-badge {
@@ -1544,6 +1539,8 @@
     row-gap: 2px;
     padding: 5px 0;
     width: 100%;
+    position: relative;
+    z-index: 2;
   }
 
   .item-surah .g-pin {
@@ -1579,11 +1576,6 @@
 
   .item-surah:has(.book-4)::before {
     background-color: #ce93d8;
-  }
-
-  .item-surah .surah-grid {
-    position: relative;
-    z-index: 2;
   }
 
   .item-surah .g-badge {
@@ -2636,6 +2628,14 @@
     cursor: pointer;
   }
 
+  .offline-play {
+    background: none;
+    border: none;
+    padding: 4px;
+    font-size: 1.2rem;
+    cursor: pointer;
+  }
+
   .offline-reciter-block {
     flex-shrink: 0;
     overflow: hidden;
@@ -3124,6 +3124,7 @@
   #memorizeOverlay .overlay-content {
     width: 100%;
     max-width: none;
+    max-height: 88vh;
     max-height: 88dvh;
     height: auto;
     flex: 0 0 auto;
@@ -4013,18 +4014,30 @@
 
   /* ---------- Recherche de sourate ---------- */
   .surah-search {
+    position: relative;
     flex-shrink: 0;
     padding: var(--space-sm) var(--space-lg);
     background: var(--surface);
     border-bottom: 1px solid var(--border);
   }
 
+  .surah-search-icon {
+    position: absolute;
+    left: calc(var(--space-lg) + 0.75rem);
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    font-size: 1rem;
+    line-height: 1;
+    z-index: 2;
+  }
+
   .surah-search-input {
     width: 100%;
     box-sizing: border-box;
-    padding: var(--space-sm) var(--space-md);
+    padding: var(--space-sm) var(--space-md) var(--space-sm) 2.5rem;
     border: 1px solid var(--border-dark);
-    border-radius: var(--border-radius-pill);
+    border-radius: var(--border-radius-sm);
     background: var(--surface-alt);
     color: var(--text);
     font: inherit;
@@ -4035,6 +4048,12 @@
   .surah-search-input:focus {
     outline: 2px solid var(--primary);
     outline-offset: 1px;
+  }
+
+  @media (min-width: 720px) {
+    .surah-search-icon {
+      left: calc(max(var(--space-lg), calc((100% - 720px) / 2)) + 0.75rem);
+    }
   }
 
   .surah-empty {
